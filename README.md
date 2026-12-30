@@ -1,4 +1,4 @@
-# Acond Heat Pumps
+# ACOND
 
 [![Validate](https://github.com/bzumik1/ha-acond/actions/workflows/validate.yml/badge.svg)](https://github.com/bzumik1/ha-acond/actions/workflows/validate.yml)
 [Český návod](docs/cs.md) · [Register profiles](docs/protocol.md) · [Related projects](docs/related.md) · [Development](docs/development.md)
@@ -16,12 +16,12 @@ This is an independent community integration. It uses Home Assistant's shared Mo
 
 ## Install
 
-[Open the repository in HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=bzumik1&repository=ha-acond&category=integration) or open **HACS → Custom repositories**. Add `https://github.com/bzumik1/ha-acond` as an **Integration** and download **Acond Heat Pumps**.
+[Open the repository in HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=bzumik1&repository=ha-acond&category=integration) or open **HACS → Custom repositories**. Add `https://github.com/bzumik1/ha-acond` as an **Integration** and download **ACOND**.
 
 For manual installation, copy the complete [acond folder](custom_components/acond) from a [release](https://github.com/bzumik1/ha-acond/releases) to `/config/custom_components/acond`. The manifest must be directly inside that folder.
 
 1. Restart Home Assistant.
-2. Open **Settings → Devices & services → Add integration → Acond Heat Pumps**.
+2. Open **Settings → Devices & services → Add integration → ACOND**.
 3. Enter the host without a URL scheme, port and unit ID. Choose **Automatic detection** for contiguous maps, **Legacy** for an 8 EVI MH, or the explicit read-only **v1.3** profile for the older even-offset map. See [profile selection](docs/protocol.md) before forcing Extended.
 4. Compare the room and water temperatures with the pump display. Enable optional sensors only for installed equipment.
 

@@ -1,4 +1,4 @@
-# Acond Heat Pumps v Home Assistantu
+# ACOND v Home Assistantu
 
 Integrace čte data lokálně přes Modbus TCP. Čerpadlo má po instalaci dál na starosti vlastní regulaci. Ovládání v Home Assistantu je volitelné.
 
@@ -10,8 +10,8 @@ Před instalací zastavte ostatní klienty Modbus pro stejné čerpadlo. Někter
 
 ## Instalace
 
-1. V HACS otevřete **Vlastní repozitáře** a přidejte `https://github.com/bzumik1/ha-acond` jako integraci. Stáhněte **Acond Heat Pumps**. Při ruční instalaci zkopírujte z vydané verze celou složku `custom_components/acond` do `/config/custom_components/acond`.
-2. Restartujte Home Assistant. V nabídce **Nastavení → Zařízení a služby → Přidat integraci** vyberte **Acond Heat Pumps**.
+1. V HACS otevřete **Vlastní repozitáře** a přidejte `https://github.com/bzumik1/ha-acond` jako integraci. Stáhněte **ACOND**. Při ruční instalaci zkopírujte z vydané verze celou složku `custom_components/acond` do `/config/custom_components/acond`.
+2. Restartujte Home Assistant. V nabídce **Nastavení → Zařízení a služby → Přidat integraci** vyberte **ACOND**.
 3. Zadejte adresu bez předpony http, port (obvykle 502) a ID jednotky (obvykle 1). ID 2 je vyhrazeno pro kaskádu.
 4. U běžné mapy registrů zvolte automatickou detekci. Pro 8 EVI MH lze použít i základní profil Legacy. Starou mapu v1.3 se sudými adresami vyberte výslovně. Funguje pouze pro čtení. Profil Extended použijte jen při potvrzené podpoře rozšířených registrů.
 5. Porovnejte teploty s displejem. Volitelné senzory druhého okruhu, bazénu, soláru nebo solanky povolte jen pro osazené příslušenství.
