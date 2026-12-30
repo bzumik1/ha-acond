@@ -1,5 +1,7 @@
 """Opt-in ACOND commands issued through Home Assistant's entity services."""
 
+from unittest.mock import call, patch
+
 import pytest
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
@@ -62,11 +64,11 @@ async def test_controller_feedback(
 
 @pytest.mark.usefixtures("entity_registry_enabled_by_default")
 @pytest.mark.parametrize(
-    ("key", "temperature", "offset", "word"),
+    ("key", "temperature", "offset", "word", "feedback"),
     [
-        ("climate.room_1", 21.7, 0, 217),
-        ("climate.room_2", 19.2, 2, 192),
-        ("water_heater.dhw", 46, 4, 460),
+        ("climate.room_1", 21.7, 0, 217, 217),
+        ("climate.room_2", 19.2, 2, 192, 192),
+        ("water_heater.dhw", 46, 4, 460, 459),
     ],
 )
 async def test_set_temperature(
@@ -78,11 +80,12 @@ async def test_set_temperature(
     temperature: float,
     offset: int,
     word: int,
+    feedback: int,
 ) -> None:
     """Write a single setpoint, then read the effective target from the panel."""
     entity_id = entity_ids[key]
-    # Simulate the controller applying a slightly different target.
-    evi_unit.on_write(lambda event: evi_unit.input.update({offset: word - 1}))
+    # The panel can still apply a slightly different DHW target.
+    evi_unit.on_write(lambda event: evi_unit.input.update({offset: feedback}))
     await hass.services.async_call(
         key.split(".")[0],
         "set_temperature",
@@ -90,7 +93,79 @@ async def test_set_temperature(
         blocking=True,
     )
     assert writes == [WriteEvent("holding", offset, [word], 6)]
-    assert hass.states.get(entity_id).attributes["temperature"] == (word - 1) / 10
+    assert hass.states.get(entity_id).attributes["temperature"] == feedback / 10
+
+
+async def test_room_target_stale(
+    hass: HomeAssistant,
+    writes: list[WriteEvent],
+    entity_ids: dict[str, str],
+    evi_unit: MockModbusUnit,
+) -> None:
+    """An echoed write cannot confirm a room target without matching feedback."""
+    room_id = entity_ids["climate.room_1"]
+    with (
+        patch("custom_components.acond.climate.sleep") as sleep,
+        pytest.raises(HomeAssistantError) as err,
+    ):
+        await hass.services.async_call(
+            "climate",
+            "set_temperature",
+            {"entity_id": room_id, "temperature": 21},
+            blocking=True,
+        )
+    assert err.value.translation_key == "room_target_unconfirmed"
+    assert err.value.translation_placeholders == {"temperature": "21.0"}
+    assert sleep.await_args_list == [call(0.5), call(1.5)]
+    assert writes == [WriteEvent("holding", 0, [210], 6)]
+    assert evi_unit.holding[0] == 210
+    assert hass.states.get(room_id).attributes["temperature"] == 23
+
+
+async def test_room_target_delayed(
+    hass: HomeAssistant,
+    writes: list[WriteEvent],
+    entity_ids: dict[str, str],
+    evi_unit: MockModbusUnit,
+) -> None:
+    """Stop re-reading as soon as the panel applies the room target."""
+    room_id = entity_ids["climate.room_1"]
+    with patch("custom_components.acond.climate.sleep") as sleep:
+        sleep.side_effect = lambda delay: evi_unit.input.update({0: 210})
+        await hass.services.async_call(
+            "climate",
+            "set_temperature",
+            {"entity_id": room_id, "temperature": 21},
+            blocking=True,
+        )
+    sleep.assert_awaited_once_with(0.5)
+    assert writes == [WriteEvent("holding", 0, [210], 6)]
+    assert hass.states.get(room_id).attributes["temperature"] == 21
+
+
+async def test_room_target_read_failure(
+    hass: HomeAssistant,
+    writes: list[WriteEvent],
+    entity_ids: dict[str, str],
+    evi_unit: MockModbusUnit,
+) -> None:
+    """A matching cached target cannot confirm a write after a failed refresh."""
+    room_id = entity_ids["climate.room_1"]
+    evi_unit.fail_read(0, ModbusTimeoutError(), register_type="input")
+    with (
+        patch("custom_components.acond.climate.sleep") as sleep,
+        pytest.raises(HomeAssistantError) as err,
+    ):
+        await hass.services.async_call(
+            "climate",
+            "set_temperature",
+            {"entity_id": room_id, "temperature": 23},
+            blocking=True,
+        )
+    assert err.value.translation_key == "room_target_unconfirmed"
+    sleep.assert_not_awaited()
+    assert writes == [WriteEvent("holding", 0, [230], 6)]
+    assert hass.states.get(room_id).state == STATE_UNAVAILABLE
 
 
 async def test_mode_preserves_only_stable_flags(

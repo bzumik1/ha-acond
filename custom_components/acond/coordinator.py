@@ -21,7 +21,7 @@ from .const import CONF_CONTROLS_ENABLED, DOMAIN, MANUFACTURER
 from .protocol import AcondDevice, AcondError, Snapshot
 
 _LOGGER = logging.getLogger(__name__)
-SCAN_INTERVAL = timedelta(seconds=15)
+SCAN_INTERVAL = timedelta(seconds=5)
 
 type AcondConfigEntry = ConfigEntry[AcondCoordinator]
 

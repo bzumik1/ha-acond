@@ -155,13 +155,17 @@ def fahrenheit(hass: HomeAssistant) -> None:
 
 @pytest.mark.usefixtures("fahrenheit")
 async def test_display_units(
-    hass: HomeAssistant, writes: list[WriteEvent], entity_ids: dict[str, str]
+    hass: HomeAssistant,
+    writes: list[WriteEvent],
+    entity_ids: dict[str, str],
+    evi_unit: MockModbusUnit,
 ) -> None:
     """Accept converted Fahrenheit setpoints, including the displayed DHW limit."""
     room = entity_ids["climate.room_1"]
     dhw = entity_ids["water_heater.dhw"]
     assert hass.states.get(room).attributes["temperature"] == 73.4
     assert hass.states.get(dhw).attributes["max_temp"] == 114.8
+    evi_unit.on_write(lambda event: evi_unit.input.update({0: 217}))
     for domain, entity_id, value in (
         ("climate", room, 71),
         ("water_heater", dhw, 114.8),

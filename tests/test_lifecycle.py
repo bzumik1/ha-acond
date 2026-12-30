@@ -213,6 +213,7 @@ async def test_shared_gateway(
     unit.input[1] = 192
     other_writes: list[WriteEvent] = []
     unit.on_write(other_writes.append)
+    unit.on_write(lambda event: unit.input.update({0: 225}))
     other.add_to_hass(hass)
     assert await hass.config_entries.async_setup(other.entry_id)
     await hass.async_block_till_done()

@@ -79,6 +79,9 @@
     "read_failed": {
       "message": "Nelze načíst registry tepelného čerpadla. Zkontrolujte ID jednotky a profil registrů."
     },
+    "room_target_unconfirmed": {
+      "message": "Tepelné čerpadlo nepotvrdilo nastavení požadované pokojové teploty na {temperature} °C. Před dalším pokusem zkontrolujte nastavení na ovládacím panelu."
+    },
     "unreachable": {
       "message": "Tepelné čerpadlo není dostupné. Zkontrolujte jeho připojení k síti a ověřte, že není připojený jiný klient Modbus."
     },

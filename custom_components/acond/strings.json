@@ -79,6 +79,9 @@
     "read_failed": {
       "message": "Cannot read the heat pump registers. Check the unit ID and register profile."
     },
+    "room_target_unconfirmed": {
+      "message": "The heat pump did not confirm the requested room temperature of {temperature} °C. Check the target on the control panel before trying again."
+    },
     "unreachable": {
       "message": "The heat pump is unreachable. Check its network connection and make sure no other Modbus client is connected."
     },
