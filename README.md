@@ -25,7 +25,7 @@ For manual installation, copy the complete [acond folder](custom_components/acon
 3. Enter the host without a URL scheme, port and unit ID. Choose **Automatic detection** for contiguous maps, **Legacy** for an 8 EVI MH, or the explicit read-only **v1.3** profile for the older even-offset map. See [profile selection](docs/protocol.md) before forcing Extended.
 4. Compare the room and water temperatures with the pump display. Enable optional sensors only for installed equipment.
 
-Use **Reconfigure** to update the endpoint or profile. Enable controls in **Configure** only after checking readings. An endpoint change requires a fresh opt-in. The integration uses a 15-second polling interval and refreshes after a successful command.
+Use **Reconfigure** to update the endpoint or profile. Enable controls in **Configure** only after checking readings. An endpoint change requires a fresh opt-in. The integration uses a 5-second polling interval and refreshes after a successful command.
 
 ## What appears
 
@@ -64,6 +64,7 @@ The integration adds no custom actions, triggers or conditions. Use standard Hom
 - **Unavailable** — Home Assistant retries failed reads. Check network connectivity, then reload the entry. A controller can report a communication timeout when polling stops.
 - **Missing entities** — inspect disabled entities, check the selected profile and reload after firmware updates. A readable zero does not establish that an accessory exists.
 - **No controls** — check the options, profile and regulation type. A read-only profile cannot be unlocked with the option.
+- **Room target returns to its old value** — check the [room setpoint test](docs/protocol.md#room-setpoint-test). On one 8 EVI MH running 31.9 the controller acknowledged a write but continued to report the old target.
 - **Report a problem** — download diagnostics from the integration menu. Review the register values for private information before attaching them to a [report](https://github.com/bzumik1/ha-acond/issues). Include the controller model and firmware.
 
 To remove, first disable automations that target the pump. Delete the entry in **Settings → Devices & services**, then remove the download in HACS or the manually installed folder and restart. Removal does not restore previously changed pump settings.

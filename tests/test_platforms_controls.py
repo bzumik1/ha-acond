@@ -96,13 +96,16 @@ async def test_set_temperature(
     assert hass.states.get(entity_id).attributes["temperature"] == feedback / 10
 
 
+@pytest.mark.parametrize("holding", [230, 210], ids=["ignored", "echoed"])
 async def test_room_target_stale(
     hass: HomeAssistant,
     writes: list[WriteEvent],
     entity_ids: dict[str, str],
     evi_unit: MockModbusUnit,
+    holding: int,
 ) -> None:
     """An echoed write cannot confirm a room target without matching feedback."""
+    evi_unit.on_write(lambda event: evi_unit.holding.update({0: holding}))
     room_id = entity_ids["climate.room_1"]
     with (
         patch("custom_components.acond.climate.sleep") as sleep,
@@ -118,7 +121,7 @@ async def test_room_target_stale(
     assert err.value.translation_placeholders == {"temperature": "21.0"}
     assert sleep.await_args_list == [call(0.5), call(1.5)]
     assert writes == [WriteEvent("holding", 0, [210], 6)]
-    assert evi_unit.holding[0] == 210
+    assert evi_unit.holding[0] == holding
     assert hass.states.get(room_id).attributes["temperature"] == 23
 
 

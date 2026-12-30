@@ -18,7 +18,7 @@ Před instalací zastavte ostatní klienty Modbus pro stejné čerpadlo. Někter
 
 ## Použití
 
-Data se obnovují každých 15 sekund. Základní profil zobrazuje teploty, režim, regulaci, poruchu a stavy topení, ohřevu vody, odmrazování a bivalence. U 8 EVI MH nelze přes tuto mapu získat COP, příkon ani provozní hodiny. Rozšířené profily se řídí podporou firmwaru. Jejich ověření proběhlo na simulovaných datech.
+Data se obnovují každých 5 sekund. Základní profil zobrazuje teploty, režim, regulaci, poruchu a stavy topení, ohřevu vody, odmrazování a bivalence. U 8 EVI MH nelze přes tuto mapu získat COP, příkon ani provozní hodiny. Rozšířené profily se řídí podporou firmwaru. Jejich ověření proběhlo na simulovaných datech.
 
 Pro ovládání otevřete možnosti integrace. Po zapnutí lze u kompatibilních jednotek měnit teploty místností a TUV, režim čerpadla a typ regulace. Cíl zpátečky lze měnit při ruční regulaci. Volba vypnutí může zastavit vytápění. Před použitím automatizací ověřte chování na konkrétním zařízení.
 
@@ -27,3 +27,29 @@ Při výpadku zkontrolujte síť a ostatní klienty. Po změně firmwaru integra
 Při odinstalaci vypněte navázané automatizace, odeberte položku v Zařízeních a službách a poté stažené soubory v HACS nebo ručně. Restartujte HA. Odstranění integrace nevrátí dříve změněné nastavení čerpadla.
 
 [Proč vznikla tato integrace a přehled dalších projektů](related.md) · [Podporované mapy](protocol.md)
+
+## Požadovaná teplota se vrátí zpět
+
+Termostat v HA ukazuje cílovou teplotu, kterou hlásí regulátor. Od verze 0.1.2 integrace po zápisu ověřuje, že se tento údaj změnil na požadovanou hodnotu. Pokud změnu nepotvrdí, ohlásí chybu. Opakuje pouze čtení. Později může teplotu změnit například časový program.
+
+1. Na čerpadle ověřte stav **ModbusTCP O.K.** a poznamenejte si **MaxCommDataRefresh**, pokud jsou dostupné. Používejte jediného klienta Modbus. Zkontrolujte časové programy i automatizace pro stejný okruh.
+2. Zapište si původní cíl. Na nástěnném termostatu jej mírně změňte, po obnově dat porovnejte s HA a vraťte zpět. Počkejte, až se údaje shodnou.
+3. Pokud je to pro vaši instalaci vhodné, změňte jednou cíl v HA o 0,5 °C. Porovnejte s termostatem. Po aktualizaci stáhněte diagnostiku přes **Nastavení → Zařízení a služby → ACOND**. Obsahuje poslední odečet, historii příkazů v ní nenajdete.
+4. Vraťte původní cíl a zkontrolujte obě zobrazení. Pokud to v HA nejde, použijte nástěnný termostat. Nepouštějte automatizaci, která by zápis opakovala.
+
+V diagnostice porovnejte hodnoty v části `registers`. Vydělením deseti získáte °C.
+
+| Okruh | Povel v holding | Platný cíl v inputs | Naměřená teplota v inputs |
+| --- | --- | --- | --- |
+| 1 | 40001 | 30001 | 30002 |
+| 2 | 40003 | 30003 | 30004 |
+
+Pokud se změní jen povel, regulátor zatím nepotvrdil nový cíl. Pokud oba registry vrátí původní hodnotu, změna při čtení už není vidět. Pokud se oba změní a později vrátí, poznamenejte si čas a prověřte ostatní zdroje řízení. Do registrů 40002 a 40004 nezapisujte, mohli byste nahradit hodnotu pokojového čidla.
+
+### Ověření na 8 EVI MH
+
+U jednotky Tecomat Foxtrot CP-1018 s aplikací 31.9 v režimu AcondTherm se změna na termostatu prvního okruhu do HA přenesla. V opačném směru jednotka s ID 1 potvrdila příjem příkazu FC06 na adrese 0 s hodnotou 240 (24,0 °C). Registry 30001 a 40001 přibližně za 0,1 s od potvrzení i po 12 s vrátily 235 (23,5 °C). Stejně se chovala při odmrazování i běžném topení. Původní cíl jsme obnovili a ověřili. Při samostatném testu se zastaveným HA jsme poslali FC16 pouze do registru 40001. Knihovna nahlásila nesoulad odpovědi s požadavkem (`Device response does not match request`). Oba registry stále ukazovaly 235. Z toho nelze usuzovat na podporu všech ostatních příkazů FC16.
+
+FC06 zapisuje jediný registr a v odpovědi opakuje adresu a hodnotu. FC16 (šestnáctkově 0x10) zapisuje souvislou skupinu registrů a potvrzuje počáteční adresu a počet registrů. Ani jedna odpověď nezaručuje, že regulátor změnil cíl. Integrace používá pouze FC06. Při zkoušce verze 0.1.2 načetla cíl ihned, pak s odstupy 0,5 a 1,5 sekundy a ohlásila nepotvrzenou změnu. Samostatný povel pro návrat na 23,5 °C ověřením prošel. Výsledky platí pro tuto konkrétní instalaci.
+
+Servisu sdělte model, verzi aplikace, typ regulace, okruh, použitou funkci Modbus a hodnoty obou registrů před povelem i po něm. Ověřte, zda firmware podporuje nastavení cíle s připojeným pokojovým termostatem a zda vyžaduje samostatné povolení externího řízení. Před sdílením odstraňte síťové adresy, identifikátory a osobní údaje.
