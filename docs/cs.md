@@ -82,4 +82,32 @@ Rozlišujte přijetí příkazu FC06, změnu platného cíle 30001 a jeho udrže
 - Při dočasném nastavení ID 3 na regulátoru i v HA jsme ověřili platné odpovědi FC04 a FC03 na ID 3. Stav zůstal false i po více než 30 sekundách s intervalem 00:30. Změnu ID proto nedoporučujeme jako řešení. ID 2 je vyhrazeno pro kaskádu.
 - Při obou zkouškách jsme pouze četli registry. Po skončení jsme ověřili ID 1, interval 00:00, profil Starší (EVI), zapnuté ovládání v HA a cíl 23,5 °C.
 
-Pokud stav false a hlášení ILLEGAL DATA ADDRESS přetrvávají při platných odpovědích, požádejte servis o ověření, která událost ve vaší verzi obnovuje časovač a jak se po chybě adresy obnovuje příjem povelů. Krátký úspěch po první změně intervalu se nepodařilo zopakovat.
+Pokud stav false a hlášení ILLEGAL DATA ADDRESS přetrvávají při platných odpovědích, požádejte servis o ověření, která událost ve vaší verzi obnovuje časovač a jak se po chybě adresy obnovuje příjem povelů.
+
+### Co se stalo po vypršení intervalu na verzi 32.1
+
+Při nové zkoušce jsme ověřili přerušení komunikace podle dvou dotazů bez odpovědi a zastavení čítače. Po zapnutí čtení pokračovalo, hláška ILLEGAL DATA ADDRESS zůstala. Následující časy od změny intervalu jsou přibližné. HA četl základní bloky každých pět sekund.
+
+| Od změny | Pozorování |
+| --- | --- |
+| 0 s | Po zvýšení z 00:30 na 01:00 se objevil stav O.K. |
+| 21 s | Jediným FC06 jsme změnili 40001 z 235 na 240. Regulátor potvrdil 240 také v 30001. |
+| 59–62 s | Stav přešel na false. Oba registry stále ukazovaly 240. |
+| 85 s | FC06 na původních 235 neprošel ověřením. Oba registry dál ukazovaly 240. |
+| Po zvýšení na 01:30 | Stav O.K. se obnovil a nový FC06 vrátil oba registry na 235. |
+
+**Přijatý cíl přetrval i ve stavu false. Problémem bylo přijetí další změny.** Čas přechodu na false odpovídal nastavení intervalu, přestože mezitím proběhla úspěšná změna cíle. Zvyšování limitu není trvalé řešení. Web v obou stavech hlásil stejnou výjimku. Nevíme, zda právě ona zastavuje obnovování časovače.
+
+[Další 8 EVI MH s verzí 32.0](https://support.tecomat.cz/dotaz/modbustcp-bit-c4-adresy-30007-tc-status-nemeni-se) ukazuje na snímku interval 00:10. Na zkoušené verzi 32.1 při 00:10 uspělo 21 čtení FC04 po zhruba dvou sekundách za 42 sekund. Jediný klient nečetl žádný holding registr. Stav zůstal false i po jednom FC16 se stávajícím cílem 235. Po zkoušce jsme obnovili 00:00 a ověřili 23,5 °C.
+
+#### Nesoulad odpovědi FC16
+
+| Data PDU v šestnáctkové soustavě | Význam |
+| --- | --- |
+| `10 00 00 00 01 02 00 EB` | Požadavek na zápis jednoho registru od adresy 0, hodnota 235 |
+| `10 00 00 00 01` | Očekávané potvrzení |
+| `10 02 00 00 01` | Přijaté potvrzení s adresou 512 |
+
+Číslo transakce, ID, funkce a počet registrů souhlasily. [Specifikace Modbus, oddíl 6.12](https://www.modbus.org/file/secure/modbusprotocolspecification.pdf) vyžaduje stejnou počáteční adresu. Odpověď nedokládá zápis na 512 a není důvod takovou adresu zkoušet. Jde o odlišný jev od výjimky 02 na webu. Integrace pro změnu teploty používá výhradně FC06.
+
+[TECO, TXV 003 52.01, str. 33–35 a 42–44](https://www.tecomat.cz/uploads/files/DOCS/cze/TXV00352_01.pdf#page=33) rozlišuje navázání spojení, čtení, zápis, čítače zpráv a výjimek. Pro servis je důležité zjistit, který signál v aplikaci 32.1 obnovuje časovač a zda se po chybě adresy obnovuje vyhodnocování úspěšných zpráv.

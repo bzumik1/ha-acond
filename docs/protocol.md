@@ -55,7 +55,6 @@ FC06 writes a single register and echoes its address and value. FC16 (hex 0x10) 
 
 When contacting support, include the model, application version, regulation mode, circuit, function code if known, and the two readings before and after the command. Ask whether this firmware accepts room setpoints with the installed wall controller and whether external control requires a separate setting. Remove addresses, device identifiers and personal information before sharing logs.
 
-
 ### Communication timeout and room control
 
 The [ACOND communication instructions](https://github.com/tomcer/ha-extensions/blob/master/acond/docs/Acond_ModbusTCP%20v2.35%20-%20ENG.pdf) describe a fallback to local values when the communication timer expires. The timer affects the entire controller. Check the installer’s requirements for external sensor inputs before changing it.
@@ -86,4 +85,32 @@ Check FC06 acknowledgement, effective target 30001 and retention beyond the comm
 - Temporarily assigning unit 3 to both the controller and HA produced valid FC04 and FC03 responses from unit 3. Status remained false beyond 30 seconds with the interval set to 00:30. We do not recommend changing the unit ID as a fix. Unit 2 is reserved for cascades.
 - Both follow-up tests used read-only Modbus requests. We verified unit 1, interval 00:00, Legacy profile, HA controls enabled and a target of 23.5 °C after restoration.
 
-If false and ILLEGAL DATA ADDRESS persist alongside valid replies, ask the installer which event refreshes the timer in your application version and how command processing resumes after an address exception. We could not reproduce the brief success after the first timer change.
+If false and ILLEGAL DATA ADDRESS persist alongside valid replies, ask the installer which event refreshes the timer in your application version and how command processing resumes after an address exception.
+
+### What persisted after timeout on version 32.1
+
+Two unanswered queries and a stopped heartbeat confirmed a communication interruption. Reads resumed when communication was re-enabled, but the web page still displayed ILLEGAL DATA ADDRESS. The following times are approximate, measured from the timer change. HA polled the base blocks every five seconds.
+
+| Elapsed | Observation |
+| --- | --- |
+| 0 s | Increasing the interval from 00:30 to 01:00 produced status O.K. |
+| 21 s | A single FC06 changed 40001 from 235 to 240. The controller also reported 240 in 30001. |
+| 59–62 s | Status changed to false. Both registers still showed 240. |
+| 85 s | An FC06 request to restore 235 failed verification. Both registers remained at 240. |
+| After increasing to 01:30 | Status returned to O.K. and a new FC06 restored 235 in both registers. |
+
+**The accepted target persisted during false. The next change failed.** The status transition tracked the timer setting despite a successful target change in the meantime. Increasing the limit is not a lasting solution. The web page showed the same exception in both states. Its role in timer refresh is unknown.
+
+[A separate 8 EVI MH running version 32.0](https://support.tecomat.cz/dotaz/modbustcp-bit-c4-adresy-30007-tc-status-nemeni-se) shows 00:10 in a screenshot. On this 32.1 installation at 00:10, all 21 FC04 reads succeeded roughly two seconds apart over 42 seconds. The sole client made no holding register reads. Status stayed false, including after a single FC16 with the existing target of 235. We restored 00:00 and verified 23.5 °C.
+
+#### FC16 response mismatch
+
+| Hex PDU | Meaning |
+| --- | --- |
+| `10 00 00 00 01 02 00 EB` | Request for one register starting at offset 0, value 235 |
+| `10 00 00 00 01` | Expected confirmation |
+| `10 02 00 00 01` | Received confirmation reporting offset 512 |
+
+The transaction ID, unit, function and quantity matched. [Modbus specification section 6.12](https://www.modbus.org/file/secure/modbusprotocolspecification.pdf) requires the same starting address. The response provides no evidence of a write to offset 512 and no reason to try that address. This is distinct from exception 02 on the web display. The integration uses only FC06 for setpoint writes.
+
+[TECO TXV 003 52.01, pp. 33–35 and 42–44](https://www.tecomat.cz/uploads/files/DOCS/cze/TXV00352_01.pdf#page=33) distinguishes connection state, reads, writes, message counts and exception counts. Ask support which signal refreshes the timer in application 32.1 and whether successful exchanges resume refreshing it after an address error.
