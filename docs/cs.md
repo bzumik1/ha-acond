@@ -124,3 +124,7 @@ Při nové zkoušce jsme ověřili přerušení komunikace podle dvou dotazů be
 | 289–295 s | FC06 potvrdil příjem požadavku na 24 °C. Oba registry zůstaly na 23,5 °C a integrace nahlásila nepotvrzený cíl. |
 
 Na webu se po celou dobu zobrazovalo ILLEGAL DATA ADDRESS. V záznamu přes okamžik přechodu nebyla žádná výjimka Modbus. V této zkoušce neobnovil časovač ani přijatý zápis, ani pravidelné čtení. Po kontrole jsme vrátili původní 00:00. Nedoporučujeme prodlužovat interval jako náhradu opravy.
+
+### Delší intervaly na verzi 32.1
+
+Pole MaxCommDataRefresh dovolilo napsat `99:59`, ale po potvrzení zůstala původní hodnota. Ověřili jsme to z výchozích `00:00` i `00:30`. Hodnotu `59:59` regulátor přijal a zobrazil i po opětovném otevření stránky. Je to nejdelší námi ověřená hodnota. Přesnou horní mez výrobce jsme nezjistili. V první minutě intervalového testu potvrdily oba registry změnu z HA na 24 °C i návrat na 23,5 °C.

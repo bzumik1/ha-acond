@@ -127,3 +127,7 @@ The transaction ID, unit, function and quantity matched. [Modbus specification s
 | 289–295 s | FC06 acknowledged a new request for 24 °C. Both registers remained at 23.5 °C and HA reported the unconfirmed target. |
 
 The web page displayed ILLEGAL DATA ADDRESS throughout. The capture across the transition contained no Modbus exception. Neither the accepted setpoint writes nor regular reads extended the observed interval. We restored the original 00:00 after verification. Increasing the timeout is not a lasting fix.
+
+### Longer intervals on version 32.1
+
+The MaxCommDataRefresh field allowed typing `99:59`, but submitting it left the previous setting unchanged. We verified this starting from both `00:00` and `00:30`. The controller accepted `59:59` and displayed it after reopening the page. This is the longest value we verified. The exact upper bound remains unknown. Within the first minute, both registers confirmed the change from HA to 24 °C and the return to 23.5 °C.
