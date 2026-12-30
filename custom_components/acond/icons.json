@@ -1,0 +1,124 @@
+{
+  "entity": {
+    "sensor": {
+      "mode": {
+        "default": "mdi:heat-pump"
+      },
+      "regulation": {
+        "default": "mdi:thermostat"
+      },
+      "heartbeat": {
+        "default": "mdi:heart-pulse"
+      },
+      "fault_code": {
+        "default": "mdi:alert-circle-outline"
+      },
+      "secmono_fault_code": {
+        "default": "mdi:alert-circle-outline"
+      },
+      "driver_fault_code": {
+        "default": "mdi:alert-circle-outline"
+      },
+      "compressor_limit_raw": {
+        "default": "mdi:speedometer"
+      },
+      "compressor_actual_raw": {
+        "default": "mdi:speedometer"
+      },
+      "primary_pump_speed": {
+        "default": "mdi:pump"
+      },
+      "cop": {
+        "default": "mdi:chart-line"
+      },
+      "scop": {
+        "default": "mdi:chart-timeline-variant"
+      },
+      "silent_mode_start": {
+        "default": "mdi:clock-start"
+      },
+      "silent_mode_stop": {
+        "default": "mdi:clock-end"
+      },
+      "rated_power": {
+        "default": "mdi:heat-pump"
+      },
+      "fan_speed": {
+        "default": "mdi:fan"
+      },
+      "expansion_valve_position": {
+        "default": "mdi:valve"
+      }
+    },
+    "select": {
+      "mode": {
+        "default": "mdi:heat-pump"
+      },
+      "regulation": {
+        "default": "mdi:thermostat"
+      }
+    },
+    "binary_sensor": {
+      "enabled": {
+        "default": "mdi:power"
+      },
+      "running": {
+        "default": "mdi:heat-pump"
+      },
+      "dhw_heating": {
+        "default": "mdi:water-boiler"
+      },
+      "circulation_1": {
+        "default": "mdi:pump"
+      },
+      "circulation_2": {
+        "default": "mdi:pump"
+      },
+      "solar_circulation": {
+        "default": "mdi:solar-power"
+      },
+      "pool_circulation": {
+        "default": "mdi:pool"
+      },
+      "defrosting": {
+        "default": "mdi:snowflake-melt"
+      },
+      "backup_heating": {
+        "default": "mdi:radiator"
+      },
+      "summer_mode": {
+        "default": "mdi:white-balance-sunny"
+      },
+      "brine_circulation": {
+        "default": "mdi:pump"
+      },
+      "cooling": {
+        "default": "mdi:snowflake"
+      },
+      "manual_pump_speed": {
+        "default": "mdi:pump"
+      },
+      "manual_heater": {
+        "default": "mdi:radiator"
+      },
+      "silent_mode": {
+        "default": "mdi:volume-low"
+      },
+      "compressor": {
+        "default": "mdi:heat-pump"
+      },
+      "fan": {
+        "default": "mdi:fan"
+      },
+      "primary_pump": {
+        "default": "mdi:pump"
+      },
+      "reversing_valve": {
+        "default": "mdi:valve"
+      },
+      "plc_reset": {
+        "default": "mdi:restart"
+      }
+    }
+  }
+}

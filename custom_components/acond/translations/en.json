@@ -1,0 +1,343 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "This Modbus unit is already configured."
+    },
+    "error": {
+      "cannot_connect": "Cannot read the heat pump. Check the address, port and unit ID. Make sure Modbus TCP is enabled and no other client is connected.",
+      "connection_conflict": "Another integration uses this address with incompatible Modbus settings. Check the connection settings in both integrations.",
+      "invalid_host": "Enter a valid IP address or hostname.",
+      "invalid_integer": "Enter a whole number.",
+      "invalid_profile": "The response does not match the selected register profile. Check the controller documentation and choose a matching profile.",
+      "reserved_unit": "ACOND reserves unit ID 2 for heat pump cascades. Use unit ID 1 for a direct connection."
+    },
+    "step": {
+      "user": {
+        "description": "Connect to your ACOND heat pump over Modbus TCP. Setup only reads data. You can enable controls later in the integration options.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "device_id": "Modbus unit ID",
+          "profile": "Register profile"
+        },
+        "data_description": {
+          "host": "Enter the IP address or hostname of the heat pump without a URL scheme or port.",
+          "port": "The default Modbus TCP port is 502.",
+          "device_id": "Use 1 unless your installer specified a different unit ID.",
+          "profile": "Use automatic detection unless you know the controller's register map. Select v1.3 manually for a 2018 controller with that map."
+        }
+      },
+      "reconfigure": {
+        "description": "Update the connection to this heat pump. Changing the host, port or unit ID disables controls until you enable them again in the integration options.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "device_id": "Modbus unit ID",
+          "profile": "Register profile"
+        },
+        "data_description": {
+          "host": "Enter the IP address or hostname of the heat pump without a URL scheme or port.",
+          "port": "The default Modbus TCP port is 502.",
+          "device_id": "Use 1 unless your installer specified a different unit ID.",
+          "profile": "Use automatic detection unless you know the controller's register map. Select v1.3 manually for a 2018 controller with that map."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "controls_enabled": "Enable heat pump controls"
+        },
+        "data_description": {
+          "controls_enabled": "Allow Home Assistant and its automations to change settings such as temperatures and operating mode. Leave this off for read-only monitoring."
+        }
+      }
+    }
+  },
+  "selector": {
+    "profile": {
+      "options": {
+        "auto": "Automatic detection",
+        "legacy": "Legacy (EVI)",
+        "extended": "Extended",
+        "v13": "v1.3 (2018, read-only)"
+      }
+    }
+  },
+  "exceptions": {
+    "connection_conflict": {
+      "message": "Another integration uses this address with incompatible Modbus settings. Check the connection settings in both integrations."
+    },
+    "controls_disabled": {
+      "message": "Controls are disabled for this heat pump."
+    },
+    "invalid_command": {
+      "message": "The heat pump does not support this command or value."
+    },
+    "read_failed": {
+      "message": "Cannot read the heat pump registers. Check the unit ID and register profile."
+    },
+    "unreachable": {
+      "message": "The heat pump is unreachable. Check its network connection and make sure no other Modbus client is connected."
+    },
+    "write_failed": {
+      "message": "The heat pump did not confirm the command. Check the connection and the current setting before trying again."
+    },
+    "reserved_unit": {
+      "message": "ACOND reserves unit ID 2 for heat pump cascades. Use unit ID 1 for a direct connection."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "indoor_target_1": {
+        "name": "Circuit 1 target room temperature"
+      },
+      "indoor_temperature_1": {
+        "name": "Circuit 1 room temperature"
+      },
+      "indoor_target_2": {
+        "name": "Circuit 2 target room temperature"
+      },
+      "indoor_temperature_2": {
+        "name": "Circuit 2 room temperature"
+      },
+      "dhw_target": {
+        "name": "Target domestic hot water temperature"
+      },
+      "dhw_temperature": {
+        "name": "Domestic hot water temperature"
+      },
+      "return_target": {
+        "name": "Target return water temperature"
+      },
+      "return_temperature": {
+        "name": "Return water temperature"
+      },
+      "outdoor_temperature": {
+        "name": "Outdoor temperature"
+      },
+      "solar_temperature": {
+        "name": "Solar collector temperature"
+      },
+      "pool_temperature": {
+        "name": "Pool temperature"
+      },
+      "pool_target": {
+        "name": "Target pool temperature"
+      },
+      "mode": {
+        "name": "Operating mode",
+        "state": {
+          "auto": "Automatic",
+          "heat_pump": "Heat pump only",
+          "backup": "Auxiliary heater only",
+          "off": "Off",
+          "manual": "Manual",
+          "cooling": "Cooling"
+        }
+      },
+      "regulation": {
+        "name": "Heating regulation",
+        "state": {
+          "acondtherm": "AcondTherm",
+          "equitherm": "Weather compensation",
+          "manual": "Manual"
+        }
+      },
+      "brine_temperature": {
+        "name": "Collector outlet brine temperature"
+      },
+      "heartbeat": {
+        "name": "Heartbeat counter"
+      },
+      "outlet_temperature": {
+        "name": "Outlet water temperature"
+      },
+      "cooling_target": {
+        "name": "Target outlet water temperature for cooling"
+      },
+      "compressor_limit_raw": {
+        "name": "Maximum compressor speed or output (raw)"
+      },
+      "fault_code": {
+        "name": "Fault code"
+      },
+      "driver_fault_code": {
+        "name": "Driver fault code"
+      },
+      "compressor_actual_raw": {
+        "name": "Compressor speed or output (raw)"
+      },
+      "primary_pump_speed": {
+        "name": "Primary circulation pump speed"
+      },
+      "electrical_power": {
+        "name": "Electrical power input"
+      },
+      "heating_power": {
+        "name": "Heating power"
+      },
+      "cop": {
+        "name": "Coefficient of performance"
+      },
+      "heater_outlet_temperature": {
+        "name": "Electric heater outlet water temperature"
+      },
+      "silent_mode_start": {
+        "name": "Silent mode start time"
+      },
+      "silent_mode_stop": {
+        "name": "Silent mode end time"
+      },
+      "heating_energy_today": {
+        "name": "Thermal energy today"
+      },
+      "electrical_energy_today": {
+        "name": "Electrical energy today"
+      },
+      "scop": {
+        "name": "Seasonal coefficient of performance"
+      },
+      "condensing_temperature": {
+        "name": "Condensing temperature"
+      },
+      "evaporating_temperature": {
+        "name": "Evaporating temperature"
+      },
+      "rated_power": {
+        "name": "Rated thermal power"
+      },
+      "fan_speed": {
+        "name": "Fan speed"
+      },
+      "expansion_valve_position": {
+        "name": "Expansion valve position"
+      },
+      "suction_temperature": {
+        "name": "Suction temperature"
+      },
+      "discharge_temperature": {
+        "name": "Discharge temperature"
+      },
+      "cooling_energy_today": {
+        "name": "Cooling energy today"
+      },
+      "cooling_electrical_energy_today": {
+        "name": "Electrical energy for cooling today"
+      },
+      "secmono_fault_code": {
+        "name": "SECMono fault code"
+      }
+    },
+    "binary_sensor": {
+      "enabled": {
+        "name": "Heat pump enabled"
+      },
+      "running": {
+        "name": "Heat pump operation"
+      },
+      "fault": {
+        "name": "Fault"
+      },
+      "dhw_heating": {
+        "name": "Domestic hot water heating"
+      },
+      "circulation_1": {
+        "name": "Circuit 1 circulation pump"
+      },
+      "circulation_2": {
+        "name": "Circuit 2 circulation pump"
+      },
+      "solar_circulation": {
+        "name": "Solar circulation pump"
+      },
+      "pool_circulation": {
+        "name": "Pool circulation pump"
+      },
+      "defrosting": {
+        "name": "Defrosting"
+      },
+      "backup_heating": {
+        "name": "Auxiliary heating"
+      },
+      "summer_mode": {
+        "name": "Summer mode"
+      },
+      "brine_circulation": {
+        "name": "Brine circulation pump"
+      },
+      "cooling": {
+        "name": "Cooling"
+      },
+      "manual_pump_speed": {
+        "name": "Manual primary pump speed control"
+      },
+      "manual_heater": {
+        "name": "Manual electric heater control"
+      },
+      "silent_mode": {
+        "name": "Silent mode"
+      },
+      "compressor": {
+        "name": "Compressor"
+      },
+      "fan": {
+        "name": "Fan"
+      },
+      "primary_pump": {
+        "name": "Primary circulation pump"
+      },
+      "reversing_valve": {
+        "name": "Reversing valve"
+      },
+      "plc_reset": {
+        "name": "Controller reset"
+      }
+    },
+    "climate": {
+      "room_1": {
+        "name": "Room temperature circuit 1"
+      },
+      "room_2": {
+        "name": "Room temperature circuit 2"
+      }
+    },
+    "water_heater": {
+      "dhw": {
+        "name": "Domestic hot water",
+        "state": {
+          "heating": "Heating",
+          "idle": "Idle",
+          "off": "Off"
+        }
+      }
+    },
+    "number": {
+      "manual_return_temperature": {
+        "name": "Manual return water temperature"
+      }
+    },
+    "select": {
+      "mode": {
+        "name": "Operating mode",
+        "state": {
+          "auto": "Automatic",
+          "heat_pump": "Heat pump only",
+          "backup": "Auxiliary heater only",
+          "off": "Off",
+          "cooling": "Cooling"
+        }
+      },
+      "regulation": {
+        "name": "Heating regulation",
+        "state": {
+          "acondtherm": "AcondTherm",
+          "equitherm": "Weather compensation",
+          "manual": "Manual"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,343 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Tato jednotka Modbus je již nastavená."
+    },
+    "error": {
+      "cannot_connect": "Z tepelného čerpadla nelze načíst data. Zkontrolujte adresu, port a ID jednotky. Ověřte, že je zapnutý Modbus TCP a není připojený jiný klient.",
+      "connection_conflict": "Jiná integrace používá tuto adresu s nekompatibilním nastavením komunikace Modbus. Zkontrolujte nastavení připojení v obou integracích.",
+      "invalid_host": "Zadejte platnou IP adresu nebo název hostitele.",
+      "invalid_integer": "Zadejte celé číslo.",
+      "invalid_profile": "Odpověď neodpovídá vybranému profilu registrů. Vyberte správný profil podle dokumentace regulátoru.",
+      "reserved_unit": "ID jednotky 2 je vyhrazeno pro kaskádu tepelných čerpadel ACOND. Pro přímé připojení použijte ID 1."
+    },
+    "step": {
+      "user": {
+        "description": "Připojte tepelné čerpadlo ACOND přes Modbus TCP. Při nastavení se data pouze čtou. Ovládání můžete později povolit v možnostech integrace.",
+        "data": {
+          "host": "Adresa",
+          "port": "Port",
+          "device_id": "ID jednotky Modbus",
+          "profile": "Profil registrů"
+        },
+        "data_description": {
+          "host": "Zadejte IP adresu nebo název hostitele tepelného čerpadla bez protokolu a portu.",
+          "port": "Výchozí port pro Modbus TCP je 502.",
+          "device_id": "Použijte 1, pokud vám servisní technik nesdělil jiné ID.",
+          "profile": "Pokud neznáte mapu registrů regulátoru, ponechte automatickou detekci. U regulátoru s mapou v1.3 z roku 2018 vyberte tento profil ručně."
+        }
+      },
+      "reconfigure": {
+        "description": "Upravte připojení k tomuto tepelnému čerpadlu. Změnou adresy, portu nebo ID jednotky se vypne ovládání. Znovu ho můžete povolit v možnostech integrace.",
+        "data": {
+          "host": "Adresa",
+          "port": "Port",
+          "device_id": "ID jednotky Modbus",
+          "profile": "Profil registrů"
+        },
+        "data_description": {
+          "host": "Zadejte IP adresu nebo název hostitele tepelného čerpadla bez protokolu a portu.",
+          "port": "Výchozí port pro Modbus TCP je 502.",
+          "device_id": "Použijte 1, pokud vám servisní technik nesdělil jiné ID.",
+          "profile": "Pokud neznáte mapu registrů regulátoru, ponechte automatickou detekci. U regulátoru s mapou v1.3 z roku 2018 vyberte tento profil ručně."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "controls_enabled": "Povolit ovládání tepelného čerpadla"
+        },
+        "data_description": {
+          "controls_enabled": "Umožní aplikaci Home Assistant a automatizacím měnit nastavení, například teploty a provozní režim. Pokud chcete čerpadlo pouze sledovat, ponechte volbu vypnutou."
+        }
+      }
+    }
+  },
+  "selector": {
+    "profile": {
+      "options": {
+        "auto": "Automatická detekce",
+        "legacy": "Starší (EVI)",
+        "extended": "Rozšířený",
+        "v13": "v1.3 (2018, pouze čtení)"
+      }
+    }
+  },
+  "exceptions": {
+    "connection_conflict": {
+      "message": "Jiná integrace používá tuto adresu s nekompatibilním nastavením komunikace Modbus. Zkontrolujte nastavení připojení v obou integracích."
+    },
+    "controls_disabled": {
+      "message": "Ovládání tohoto tepelného čerpadla je vypnuté."
+    },
+    "invalid_command": {
+      "message": "Tepelné čerpadlo nepodporuje tento příkaz nebo hodnotu."
+    },
+    "read_failed": {
+      "message": "Nelze načíst registry tepelného čerpadla. Zkontrolujte ID jednotky a profil registrů."
+    },
+    "unreachable": {
+      "message": "Tepelné čerpadlo není dostupné. Zkontrolujte jeho připojení k síti a ověřte, že není připojený jiný klient Modbus."
+    },
+    "write_failed": {
+      "message": "Tepelné čerpadlo nepotvrdilo příkaz. Před dalším pokusem zkontrolujte připojení a aktuální nastavení."
+    },
+    "reserved_unit": {
+      "message": "ID jednotky 2 je vyhrazeno pro kaskádu tepelných čerpadel ACOND. Pro přímé připojení použijte ID 1."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "indoor_target_1": {
+        "name": "Požadovaná pokojová teplota okruhu 1"
+      },
+      "indoor_temperature_1": {
+        "name": "Pokojová teplota okruhu 1"
+      },
+      "indoor_target_2": {
+        "name": "Požadovaná pokojová teplota okruhu 2"
+      },
+      "indoor_temperature_2": {
+        "name": "Pokojová teplota okruhu 2"
+      },
+      "dhw_target": {
+        "name": "Požadovaná teplota teplé užitkové vody"
+      },
+      "dhw_temperature": {
+        "name": "Teplota teplé užitkové vody"
+      },
+      "return_target": {
+        "name": "Požadovaná teplota zpátečky"
+      },
+      "return_temperature": {
+        "name": "Teplota zpátečky"
+      },
+      "outdoor_temperature": {
+        "name": "Venkovní teplota"
+      },
+      "solar_temperature": {
+        "name": "Teplota solárního kolektoru"
+      },
+      "pool_temperature": {
+        "name": "Teplota bazénu"
+      },
+      "pool_target": {
+        "name": "Požadovaná teplota bazénu"
+      },
+      "mode": {
+        "name": "Provozní režim",
+        "state": {
+          "auto": "Automatický",
+          "heat_pump": "Pouze tepelné čerpadlo",
+          "backup": "Pouze bivalence",
+          "off": "Vypnuto",
+          "manual": "Ruční",
+          "cooling": "Chlazení"
+        }
+      },
+      "regulation": {
+        "name": "Regulace vytápění",
+        "state": {
+          "acondtherm": "AcondTherm",
+          "equitherm": "Ekvitermní",
+          "manual": "Ruční"
+        }
+      },
+      "brine_temperature": {
+        "name": "Teplota solanky na výstupu z kolektoru"
+      },
+      "heartbeat": {
+        "name": "Čítač komunikace"
+      },
+      "outlet_temperature": {
+        "name": "Teplota výstupní vody"
+      },
+      "cooling_target": {
+        "name": "Požadovaná teplota výstupní vody při chlazení"
+      },
+      "compressor_limit_raw": {
+        "name": "Maximální otáčky kompresoru nebo výkon (hodnota registru)"
+      },
+      "fault_code": {
+        "name": "Kód poruchy"
+      },
+      "driver_fault_code": {
+        "name": "Kód poruchy měniče"
+      },
+      "compressor_actual_raw": {
+        "name": "Otáčky kompresoru nebo výkon (hodnota registru)"
+      },
+      "primary_pump_speed": {
+        "name": "Otáčky primárního oběhového čerpadla"
+      },
+      "electrical_power": {
+        "name": "Elektrický příkon"
+      },
+      "heating_power": {
+        "name": "Topný výkon"
+      },
+      "cop": {
+        "name": "Topný faktor"
+      },
+      "heater_outlet_temperature": {
+        "name": "Teplota vody na výstupu z elektrokotle"
+      },
+      "silent_mode_start": {
+        "name": "Začátek tichého režimu"
+      },
+      "silent_mode_stop": {
+        "name": "Konec tichého režimu"
+      },
+      "heating_energy_today": {
+        "name": "Dnes vyrobené teplo"
+      },
+      "electrical_energy_today": {
+        "name": "Dnešní spotřeba elektřiny"
+      },
+      "scop": {
+        "name": "Sezónní topný faktor"
+      },
+      "condensing_temperature": {
+        "name": "Kondenzační teplota"
+      },
+      "evaporating_temperature": {
+        "name": "Vypařovací teplota"
+      },
+      "rated_power": {
+        "name": "Jmenovitý tepelný výkon"
+      },
+      "fan_speed": {
+        "name": "Otáčky ventilátoru"
+      },
+      "expansion_valve_position": {
+        "name": "Poloha expanzního ventilu"
+      },
+      "suction_temperature": {
+        "name": "Teplota sání"
+      },
+      "discharge_temperature": {
+        "name": "Teplota výtlaku"
+      },
+      "cooling_energy_today": {
+        "name": "Dnes vyrobený chlad"
+      },
+      "cooling_electrical_energy_today": {
+        "name": "Dnešní spotřeba elektřiny na chlazení"
+      },
+      "secmono_fault_code": {
+        "name": "Kód poruchy SECMono"
+      }
+    },
+    "binary_sensor": {
+      "enabled": {
+        "name": "Zapnutí tepelného čerpadla"
+      },
+      "running": {
+        "name": "Chod tepelného čerpadla"
+      },
+      "fault": {
+        "name": "Porucha"
+      },
+      "dhw_heating": {
+        "name": "Ohřev teplé užitkové vody"
+      },
+      "circulation_1": {
+        "name": "Oběhové čerpadlo okruhu 1"
+      },
+      "circulation_2": {
+        "name": "Oběhové čerpadlo okruhu 2"
+      },
+      "solar_circulation": {
+        "name": "Oběhové čerpadlo solárního okruhu"
+      },
+      "pool_circulation": {
+        "name": "Oběhové čerpadlo bazénu"
+      },
+      "defrosting": {
+        "name": "Odmrazování"
+      },
+      "backup_heating": {
+        "name": "Bivalence"
+      },
+      "summer_mode": {
+        "name": "Letní režim"
+      },
+      "brine_circulation": {
+        "name": "Oběhové čerpadlo solanky"
+      },
+      "cooling": {
+        "name": "Chlazení"
+      },
+      "manual_pump_speed": {
+        "name": "Ruční řízení otáček primárního čerpadla"
+      },
+      "manual_heater": {
+        "name": "Ruční řízení elektrokotle"
+      },
+      "silent_mode": {
+        "name": "Tichý režim"
+      },
+      "compressor": {
+        "name": "Kompresor"
+      },
+      "fan": {
+        "name": "Ventilátor"
+      },
+      "primary_pump": {
+        "name": "Primární oběhové čerpadlo"
+      },
+      "reversing_valve": {
+        "name": "Reverzní ventil"
+      },
+      "plc_reset": {
+        "name": "Reset řídicí jednotky"
+      }
+    },
+    "climate": {
+      "room_1": {
+        "name": "Pokojová teplota okruhu 1"
+      },
+      "room_2": {
+        "name": "Pokojová teplota okruhu 2"
+      }
+    },
+    "water_heater": {
+      "dhw": {
+        "name": "Teplá užitková voda",
+        "state": {
+          "heating": "Ohřev",
+          "idle": "V klidu",
+          "off": "Vypnuto"
+        }
+      }
+    },
+    "number": {
+      "manual_return_temperature": {
+        "name": "Ruční nastavení teploty zpátečky"
+      }
+    },
+    "select": {
+      "mode": {
+        "name": "Provozní režim",
+        "state": {
+          "auto": "Automatický",
+          "heat_pump": "Pouze tepelné čerpadlo",
+          "backup": "Pouze bivalence",
+          "off": "Vypnuto",
+          "cooling": "Chlazení"
+        }
+      },
+      "regulation": {
+        "name": "Regulace vytápění",
+        "state": {
+          "acondtherm": "AcondTherm",
+          "equitherm": "Ekvitermní",
+          "manual": "Ruční"
+        }
+      }
+    }
+  }
+}

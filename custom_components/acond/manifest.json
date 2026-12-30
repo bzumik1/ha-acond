@@ -1,0 +1,15 @@
+{
+  "domain": "acond",
+  "name": "Acond Heat Pumps",
+  "codeowners": ["@bzumik1"],
+  "config_flow": true,
+  "connectivity": ["modbus"],
+  "dependencies": ["modbus"],
+  "documentation": "https://github.com/bzumik1/ha-acond",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/bzumik1/ha-acond/issues",
+  "loggers": ["modbus_connection", "tmodbus"],
+  "requirements": [],
+  "version": "0.1.0"
+}
