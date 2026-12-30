@@ -48,8 +48,24 @@ Pokud se změní jen povel, regulátor zatím nepotvrdil nový cíl. Pokud oba r
 
 ### Ověření na 8 EVI MH
 
-U jednotky Tecomat Foxtrot CP-1018 s aplikací 31.9 v režimu AcondTherm se změna na termostatu prvního okruhu do HA přenesla. V opačném směru jednotka s ID 1 potvrdila příjem příkazu FC06 na adrese 0 s hodnotou 240 (24,0 °C). Registry 30001 a 40001 přibližně za 0,1 s od potvrzení i po 12 s vrátily 235 (23,5 °C). Stejně se chovala při odmrazování i běžném topení. Původní cíl jsme obnovili a ověřili. Při samostatném testu se zastaveným HA jsme poslali FC16 pouze do registru 40001. Knihovna nahlásila nesoulad odpovědi s požadavkem (`Device response does not match request`). Oba registry stále ukazovaly 235. Z toho nelze usuzovat na podporu všech ostatních příkazů FC16.
+U jednotky Tecomat Foxtrot CP-1018 s verzí 32.1 uvedenou na webu regulátoru v režimu AcondTherm se změna na termostatu prvního okruhu do HA přenesla. V opačném směru jednotka s ID 1 potvrdila příjem příkazu FC06 na adrese 0 s hodnotou 240 (24,0 °C). Registry 30001 a 40001 přibližně za 0,1 s od potvrzení i po 12 s vrátily 235 (23,5 °C). Stejně se chovala při odmrazování i běžném topení. Původní cíl jsme obnovili a ověřili. Při samostatném testu se zastaveným HA jsme poslali FC16 pouze do registru 40001. Knihovna nahlásila nesoulad odpovědi s požadavkem (`Device response does not match request`). Oba registry stále ukazovaly 235. Z toho nelze usuzovat na podporu všech ostatních příkazů FC16.
 
 FC06 zapisuje jediný registr a v odpovědi opakuje adresu a hodnotu. FC16 (šestnáctkově 0x10) zapisuje souvislou skupinu registrů a potvrzuje počáteční adresu a počet registrů. Ani jedna odpověď nezaručuje, že regulátor změnil cíl. Integrace používá pouze FC06. Při zkoušce verze 0.1.2 načetla cíl ihned, pak s odstupy 0,5 a 1,5 sekundy a ohlásila nepotvrzenou změnu. Samostatný povel pro návrat na 23,5 °C ověřením prošel. Výsledky platí pro tuto konkrétní instalaci.
 
 Servisu sdělte model, verzi aplikace, typ regulace, okruh, použitou funkci Modbus a hodnoty obou registrů před povelem i po něm. Ověřte, zda firmware podporuje nastavení cíle s připojeným pokojovým termostatem a zda vyžaduje samostatné povolení externího řízení. Před sdílením odstraňte síťové adresy, identifikátory a osobní údaje.
+
+### Když čtení funguje a příkazy se neprojeví
+
+Na hlavní stránce regulátoru otevřete **ModbusTCP**. Zkontrolujte **Start komunikace**, **Server ID**, **MaxCommDataRefresh** (minuty a sekundy), stav komunikace a text chyby. Podle [popisu komunikace ACOND](https://github.com/tomcer/ha-extensions/blob/master/acond/docs/Acond_ModbusTCP%20v2.35%20-%20ENG.pdf) po vypršení intervalu regulátor použije místní hodnoty. Interval platí pro celou jednotku včetně externích čidel. Před změnou ověřte požadavky konkrétní instalace. Pohyb čítače 30017 sám nepotvrzuje obnovení časovače.
+
+| Stav při zkoušce | Pozorování |
+| --- | --- |
+| Komunikace zapnutá, ID 1, interval 00:00, ModbusTCP false | HA četl živé údaje. Regulátor potvrdil FC06, cíl zůstal 235. |
+| Po nastavení 00:30, ModbusTCP O.K. | Jediný povel FC06 z HA změnil 40001 i 30001 na 240. Po celých 12 sekund pozorování hlásil i HA 24 °C. Návrat přes HA na 235 prošel. |
+| Po uplynutí intervalu | Stav se vrátil na false i při čtení každých pět sekund. Další pokus o 240 neprošel ověřením, oba registry zůstaly na 235. |
+| Profil Starší (EVI), vypnutí a zapnutí komunikace, nové načtení integrace | Web dál hlásil ILLEGAL DATA ADDRESS a false. Přes FC04 a FC03 přitom HA dostával platné odpovědi ze základních bloků. Nový požadavek na změnu teploty se neprojevil. |
+| HA zastaven, jediný klient, jeden registr na dotaz s odstupem tří sekund | Všech 13 čtení registrů 30001, 30017 a 40001 za 37 sekund uspělo. Čítač vzrostl z 98 na 125. Stav zůstal false se stejnou chybou. Test neobsahoval žádný zápis přes Modbus. Po zkoušce jsme vrátili interval na 00:00. |
+
+U ověřené mapy s 18 vstupními a 12 holding registry vyberte **Starší (EVI)**. Automatická detekce při startu zkusí také rozsah 30019–30021, který tato jednotka odmítá. Hláška na webu zůstala i po platných čteních. Její původ ani souvislost s časovačem nejsou prokázány. Interval 00:30 proto nelze doporučit jako univerzální opravu. Neobnovujte časovač opakovanými zápisy, nepodvrhujte hodnoty čidel a nezkoušejte zápis na jiné ID.
+
+Na hlavní stránce i na stránce ModbusTCP jsme ověřili údaj Verze 32.1. Dříve uvedenou verzi 31.9 se nepodařilo potvrdit. Teplotu jsme měnili výhradně přes FC06 z HA. Web sloužil ke kontrole a nastavení komunikace.

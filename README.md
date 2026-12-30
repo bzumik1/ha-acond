@@ -64,7 +64,7 @@ The integration adds no custom actions, triggers or conditions. Use standard Hom
 - **Unavailable** — Home Assistant retries failed reads. Check network connectivity, then reload the entry. A controller can report a communication timeout when polling stops.
 - **Missing entities** — inspect disabled entities, check the selected profile and reload after firmware updates. A readable zero does not establish that an accessory exists.
 - **No controls** — check the options, profile and regulation type. A read-only profile cannot be unlocked with the option.
-- **Room target returns to its old value** — check the [room setpoint test](docs/protocol.md#room-setpoint-test). On one 8 EVI MH running 31.9 the controller acknowledged a write but continued to report the old target.
+- **Room target returns to its old value** — check the [room setpoint test](docs/protocol.md#room-setpoint-test). On an 8 EVI MH check **ModbusTCP O.K.** and **MaxCommDataRefresh** on the controller. Live sensor values alone do not prove that the controller is accepting room commands.
 - **Report a problem** — download diagnostics from the integration menu. Review the register values for private information before attaching them to a [report](https://github.com/bzumik1/ha-acond/issues). Include the controller model and firmware.
 
 To remove, first disable automations that target the pump. Delete the entry in **Settings → Devices & services**, then remove the download in HACS or the manually installed folder and restart. Removal does not restore previously changed pump settings.
