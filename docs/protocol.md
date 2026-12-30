@@ -73,3 +73,17 @@ On the controller open **ModbusTCP** from the main page. Check **Start komunikac
 For a confirmed 18-input, 12-holding map select **Legacy** to avoid probing unsupported extensions at setup. Automatic detection requests 30019–30021, which this controller rejects. The controller still displayed the exception after subsequent valid reads. Its origin and connection to the timer remain unconfirmed. Do not treat 00:30 as a universal fix, continually reset the timer, inject room sensor values or write to another unit ID.
 
 Version correction: the running controller displayed 32.1 on its main and Modbus pages. The previous 31.9 attribution was unverified. The test relied on FC06 for the setpoint, without web-based temperature writes.
+
+### Does 00:00 make a command permanent?
+
+It did not on the tested unit. Page 1 of the [ACOND protocol dated 7 April 2026](https://dokumentace.acond.cz/public/AC-Z008-CZ.pdf) describes MaxCommDataRefresh as an interval without data being received or sent. It assigns no special meaning to a zero interval. The 00:00 examples in the quiet-mode schedule concern times of day. The document covers a different software revision, so zero handling cannot be generalized.
+
+Check FC06 acknowledgement, effective target 30001 and retention beyond the communication interval separately. A short-lived target change does not establish retention. Persistence across a restart or client disconnection was not tested. Repeated setpoint writes could override manual changes at the thermostat.
+
+### Follow-up tests with an existing communication error
+
+- [Another EVI installation](https://github.com/tomcer/ha-extensions/blob/2650981d7ba52fe8570b8a2ac15ca6ebe2254f69/acond/modbus_acond.yaml) associated the address error with FC03 reads. With HA stopped, a single client used only FC04. All 17 reads of 30001–30018 succeeded roughly four seconds apart over 65 seconds. We observed the controller for longer than 30 seconds with the interval set to 00:30. This time we saw no O.K. indication. Omitting FC03 did not clear the existing condition. The test does not identify what triggered it.
+- Temporarily assigning unit 3 to both the controller and HA produced valid FC04 and FC03 responses from unit 3. Status remained false beyond 30 seconds with the interval set to 00:30. We do not recommend changing the unit ID as a fix. Unit 2 is reserved for cascades.
+- Both follow-up tests used read-only Modbus requests. We verified unit 1, interval 00:00, Legacy profile, HA controls enabled and a target of 23.5 °C after restoration.
+
+If false and ILLEGAL DATA ADDRESS persist alongside valid replies, ask the installer which event refreshes the timer in your application version and how command processing resumes after an address exception. We could not reproduce the brief success after the first timer change.

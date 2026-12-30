@@ -69,3 +69,17 @@ Na hlavní stránce regulátoru otevřete **ModbusTCP**. Zkontrolujte **Start ko
 U ověřené mapy s 18 vstupními a 12 holding registry vyberte **Starší (EVI)**. Automatická detekce při startu zkusí také rozsah 30019–30021, který tato jednotka odmítá. Hláška na webu zůstala i po platných čteních. Její původ ani souvislost s časovačem nejsou prokázány. Interval 00:30 proto nelze doporučit jako univerzální opravu. Neobnovujte časovač opakovanými zápisy, nepodvrhujte hodnoty čidel a nezkoušejte zápis na jiné ID.
 
 Na hlavní stránce i na stránce ModbusTCP jsme ověřili údaj Verze 32.1. Dříve uvedenou verzi 31.9 se nepodařilo potvrdit. Teplotu jsme měnili výhradně přes FC06 z HA. Web sloužil ke kontrole a nastavení komunikace.
+
+### Znamená 00:00 trvalý zápis?
+
+Na testované jednotce se tak nechovalo. [Český protokol ACOND z 7. 4. 2026](https://dokumentace.acond.cz/public/AC-Z008-CZ.pdf) na první straně popisuje MaxCommDataRefresh jako dobu bez přijatých nebo odeslaných dat. Neuvádí zvláštní význam nulového intervalu. Příklady 00:00 v tabulce časů tichého režimu se netýkají časového limitu komunikace. Dokument popisuje jinou verzi softwaru, takže chování při nule nelze zaručit pro všechny regulátory.
+
+Rozlišujte přijetí příkazu FC06, změnu platného cíle 30001 a jeho udržení po uplynutí intervalu. Ze změny cíle během prvních sekund nelze vyvodit, že nastavení vydrží. Ukládání po restartu nebo při odpojení klienta jsme neověřovali. Opakovaným zápisem cíle by HA mohl přebít ruční zásah na termostatu.
+
+### Kontrolní zkoušky při přetrvávající chybě
+
+- [Jiná instalace EVI](https://github.com/tomcer/ha-extensions/blob/2650981d7ba52fe8570b8a2ac15ca6ebe2254f69/acond/modbus_acond.yaml) spojovala chybu adresy se čtením FC03. Se zastaveným HA jsme proto použili jediného klienta a výhradně FC04. Všech 17 čtení rozsahu 30001–30018 v odstupu přibližně čtyř sekund během 65 sekund uspělo. Při nastavení 00:30 jsme sledovali stav déle než 30 sekund. Tentokrát jsme ani krátce nezaznamenali O.K. Vynechání FC03 tedy již existující stav neodstranilo. Příčinu jeho vzniku test neurčuje.
+- Při dočasném nastavení ID 3 na regulátoru i v HA jsme ověřili platné odpovědi FC04 a FC03 na ID 3. Stav zůstal false i po více než 30 sekundách s intervalem 00:30. Změnu ID proto nedoporučujeme jako řešení. ID 2 je vyhrazeno pro kaskádu.
+- Při obou zkouškách jsme pouze četli registry. Po skončení jsme ověřili ID 1, interval 00:00, profil Starší (EVI), zapnuté ovládání v HA a cíl 23,5 °C.
+
+Pokud stav false a hlášení ILLEGAL DATA ADDRESS přetrvávají při platných odpovědích, požádejte servis o ověření, která událost ve vaší verzi obnovuje časovač a jak se po chybě adresy obnovuje příjem povelů. Krátký úspěch po první změně intervalu se nepodařilo zopakovat.
