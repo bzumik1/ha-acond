@@ -114,3 +114,16 @@ Two unanswered queries and a stopped heartbeat confirmed a communication interru
 The transaction ID, unit, function and quantity matched. [Modbus specification section 6.12](https://www.modbus.org/file/secure/modbusprotocolspecification.pdf) requires the same starting address. The response provides no evidence of a write to offset 512 and no reason to try that address. This is distinct from exception 02 on the web display. The integration uses only FC06 for setpoint writes.
 
 [TECO TXV 003 52.01, pp. 33–35 and 42–44](https://www.tecomat.cz/uploads/files/DOCS/cze/TXV00352_01.pdf#page=33) distinguishes connection state, reads, writes, message counts and exception counts. Ask support which signal refreshes the timer in application 32.1 and whether successful exchanges resume refreshing it after an address error.
+
+### Testing 04:30 on the 8 EVI MH
+
+[A community guide for other ACOND series](https://github.com/pavorlechre/homeassistant-acond/blob/853ff535959456fe4f5b40a5d5ece7d6df0911f0/README.md#L84-L86) recommends at least four minutes and thirty seconds for connection stability. This 32.1 EVI stayed connected but stopped applying new room commands after 270 seconds.
+
+| Time after setting 04:30 | Controller state and result |
+| --- | --- |
+| 33–48 s | HA changed the target from 23.5 to 24.0 °C and back. Both 40001 and 30001 confirmed each change. |
+| 220–230 s | Heartbeat 30017 wrapped from 252 to 7 while status stayed O.K. |
+| 269 s / 271 s | The first sample showed O.K., the second false. Valid FC04 and FC03 responses continued five seconds apart across the transition. |
+| 289–295 s | FC06 acknowledged a new request for 24 °C. Both registers remained at 23.5 °C and HA reported the unconfirmed target. |
+
+The web page displayed ILLEGAL DATA ADDRESS throughout. The capture across the transition contained no Modbus exception. Neither the accepted setpoint writes nor regular reads extended the observed interval. We restored the original 00:00 after verification. Increasing the timeout is not a lasting fix.

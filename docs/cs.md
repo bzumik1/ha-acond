@@ -111,3 +111,16 @@ Při nové zkoušce jsme ověřili přerušení komunikace podle dvou dotazů be
 Číslo transakce, ID, funkce a počet registrů souhlasily. [Specifikace Modbus, oddíl 6.12](https://www.modbus.org/file/secure/modbusprotocolspecification.pdf) vyžaduje stejnou počáteční adresu. Odpověď nedokládá zápis na 512 a není důvod takovou adresu zkoušet. Jde o odlišný jev od výjimky 02 na webu. Integrace pro změnu teploty používá výhradně FC06.
 
 [TECO, TXV 003 52.01, str. 33–35 a 42–44](https://www.tecomat.cz/uploads/files/DOCS/cze/TXV00352_01.pdf#page=33) rozlišuje navázání spojení, čtení, zápis, čítače zpráv a výjimek. Pro servis je důležité zjistit, který signál v aplikaci 32.1 obnovuje časovač a zda se po chybě adresy obnovuje vyhodnocování úspěšných zpráv.
+
+### Test intervalu 04:30 na 8 EVI MH
+
+[Komunitní návod pro jiné řady ACOND](https://github.com/pavorlechre/homeassistant-acond/blob/853ff535959456fe4f5b40a5d5ece7d6df0911f0/README.md#L84-L86) doporučuje nejméně 4 minuty a 30 sekund kvůli výpadkům spojení. Na této EVI s verzí 32.1 se spojení udrželo, ale po 270 sekundách přestaly procházet nové požadavky na teplotu.
+
+| Čas od nastavení 04:30 | Stav regulátoru a výsledek |
+| --- | --- |
+| 33–48 s | Přes HA proběhl zápis 23,5 → 24,0 → 23,5 °C. Obě změny potvrdily 40001 i 30001. |
+| 220–230 s | Čítač 30017 přešel z 252 na 7, stav zůstal O.K. |
+| 269 s / 271 s | Při prvním odečtu O.K., při druhém false. Přes tuto hranici pokračovaly platné odpovědi FC04 a FC03 po pěti sekundách. |
+| 289–295 s | FC06 potvrdil příjem požadavku na 24 °C. Oba registry zůstaly na 23,5 °C a integrace nahlásila nepotvrzený cíl. |
+
+Na webu se po celou dobu zobrazovalo ILLEGAL DATA ADDRESS. V záznamu přes okamžik přechodu nebyla žádná výjimka Modbus. V této zkoušce neobnovil časovač ani přijatý zápis, ani pravidelné čtení. Po kontrole jsme vrátili původní 00:00. Nedoporučujeme prodlužovat interval jako náhradu opravy.
