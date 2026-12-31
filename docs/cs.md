@@ -138,3 +138,7 @@ V 15:31:40 jsme po obnovení `00:00` přes `climate.set_temperature` požádali 
 ### Zápis při vypnutém vytápění po výměně SD karty
 
 Dne 31. 12. 2026 ve 13:47 SEČ při režimu HA `off` a regulaci AcondTherm prošel přes `climate.set_temperature` pokus 23,5 → 23,4 → 23,5 °C. Po každém zápisu jsme po šesti sekundách ověřili shodu cíle termostatu a zpětné vazby z registru 30001. Režim zůstal vypnutý a čerpadlo nehlásilo poruchu. Web přibližně osm minut před testem ukazoval `00:00`, `ModbusTCP false` a `No error`. Během zápisu jsme stav webu neměřili. Výsledek neprokazuje příčinu změny ani funkčnost zápisu v režimu vytápění.
+
+### Zápis při aktivním vytápění
+
+Dne 31. 12. 2026 v 15:08 SEČ jsme přes `select.select_option` změnili provozní režim z `off` na `heat_pump`. HA potvrdil zapnutí, chod čerpadla a stav `heating`. Při pokojové teplotě 22,8 °C jsme přes `climate.set_temperature` změnili cíl z 23,5 na 23,6 °C a poté zpět na 23,5 °C. Šest sekund po každém zápisu souhlasil cíl termostatu i údaj z registru 30001. Čerpadlo při obou kontrolách topilo bez hlášené poruchy. Regulace zůstala AcondTherm. Úspěch v obou režimech nevysvětluje dřívější selhání.

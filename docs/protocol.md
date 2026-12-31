@@ -141,3 +141,7 @@ At 15:31:40, after restoring `00:00`, we requested a decrease from 23.5 to 23.4 
 ### Write with heating off after SD card replacement
 
 On 31 December 2026 at 13:47 CET, with HA in `off` mode and AcondTherm selected, `climate.set_temperature` succeeded for 23.5 → 23.4 → 23.5 °C. Six seconds after each write, the climate target and feedback from register 30001 both matched the requested value. The mode stayed off and the pump reported no fault. About eight minutes earlier the panel showed `00:00`, `ModbusTCP false` and `No error`. We did not sample the panel during the writes. This test does not establish why the behavior changed or whether writes work in heat mode.
+
+### Write during active heating
+
+On 31 December 2026 at 15:08 CET we used `select.select_option` to change the operating mode from `off` to `heat_pump`. HA confirmed power, pump operation and the `heating` action. With the room at 22.8 °C, we used `climate.set_temperature` to change the target from 23.5 to 23.6 °C and then back to 23.5 °C. Six seconds after each write, the climate target and register 30001 matched the requested value. The pump was heating without a reported fault at both checks. AcondTherm remained selected. Success in both modes does not explain the earlier failures.
