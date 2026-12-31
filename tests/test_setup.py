@@ -20,8 +20,6 @@ from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.components.diagnostics import get_diagnostics_for_config_entry
 from pytest_homeassistant.typing import ClientSessionGenerator
 
-from custom_components.acond.config_flow import AcondConfigFlow
-
 
 @pytest.mark.parametrize(
     ("error", "reason"),
@@ -84,7 +82,8 @@ async def test_read_only_profile(
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.LOADED
-    assert not AcondConfigFlow.async_supports_options_flow(entry)
+    options = await hass.config_entries.options.async_init(entry.entry_id)
+    assert options["reason"] == "read_only_profile"
     assert not entry.runtime_data.controls_enabled
     with pytest.raises(ServiceValidationError) as err:
         await entry.runtime_data.async_set_mode("auto")
@@ -115,6 +114,13 @@ async def test_diagnostics(
     assert not evi_unit.read_events
     assert setup_entry.data["host"] not in json.dumps(diagnostics)
     assert diagnostics["entry_data"] == {**setup_entry.data, "host": REDACTED}
+    assert diagnostics["compatibility"] == {
+        "configured_profile": "auto",
+        "layout": "legacy",
+        "sg_ready": False,
+        "input_keys": list(range(30001, 30019)),
+        "holding_keys": list(range(40001, 40013)),
+    }
     assert diagnostics["profile"] == "legacy"
     assert diagnostics["last_update_success"]
     assert not diagnostics["controls_enabled"]

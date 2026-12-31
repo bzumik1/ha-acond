@@ -161,7 +161,42 @@ def sleep() -> Iterator[AsyncMock]:
         yield mock_sleep
 
 
-@pytest.mark.parametrize("delays", [(), (0.5,), (0.5, 1.5)])
+@pytest.fixture
+def documented_map(evi_unit: MockModbusUnit, entry_data: dict[str, str | int]) -> None:
+    """Supply exactly the documented banks before the platforms are loaded."""
+    profile = entry_data["profile"]
+    if profile in ("auto", "legacy"):
+        return
+    inputs, holding = {
+        "v234": (24, 14),
+        "v41": (26, 16),
+        "v2025": (76, 21),
+        "v2026": (79, 24),
+    }[profile]
+    for offset in range(20, inputs):
+        if offset != 21 or inputs < 76:
+            evi_unit.fail_read(offset, None, register_type="input")
+    for offset in range(20, holding):
+        evi_unit.fail_read(offset, None)
+    if profile == "v2026":
+        evi_unit.input.update({6: 0xA011, 76: 1})
+
+
+@pytest.mark.usefixtures("documented_map")
+@pytest.mark.parametrize(
+    ("entry_data", "delays"),
+    [
+        ("auto", ()),
+        ("auto", (0.5,)),
+        ("auto", (0.5, 1.5)),
+        ("legacy", ()),
+        ("v234", ()),
+        ("v41", ()),
+        ("v2025", ()),
+        ("v2026", ()),
+    ],
+    indirect=["entry_data"],
+)
 async def test_confirmed_command(
     hass: HomeAssistant,
     command: Command,

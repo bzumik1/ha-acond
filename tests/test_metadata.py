@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from custom_components.acond.binary_sensor import BINARY_SENSORS
+from custom_components.acond.protocol import PROFILES
 from custom_components.acond.sensor import SENSORS
 
 _COMPONENT = Path(__file__).resolve().parents[1] / "custom_components" / "acond"
@@ -21,6 +22,7 @@ def _keys(data: dict) -> set[tuple[str, ...]]:
 def test_translation_coverage() -> None:
     """Every field, option and entity must exist in both languages."""
     source = json.loads((_COMPONENT / "strings.json").read_text())
+    assert set(source["selector"]["profile"]["options"]) == set(PROFILES)
     for lang in ("en", "cs"):
         strings = json.loads((_COMPONENT / "translations" / f"{lang}.json").read_text())
         assert _keys(strings) == _keys(source)

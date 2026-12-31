@@ -13,8 +13,30 @@ Před instalací zastavte ostatní klienty Modbus pro stejné čerpadlo. Někter
 1. V HACS otevřete **Vlastní repozitáře** a přidejte `https://github.com/bzumik1/ha-acond` jako integraci. Stáhněte **ACOND**. Při ruční instalaci zkopírujte z vydané verze celou složku `custom_components/acond` do `/config/custom_components/acond`.
 2. Restartujte Home Assistant. V nabídce **Nastavení → Zařízení a služby → Přidat integraci** vyberte **ACOND**.
 3. Zadejte adresu bez předpony http, port (obvykle 502) a ID jednotky (obvykle 1). ID 2 je vyhrazeno pro kaskádu.
-4. U běžné mapy registrů zvolte automatickou detekci. Pro 8 EVI MH lze použít i základní profil Legacy. Starou mapu v1.3 se sudými adresami vyberte výslovně. Funguje pouze pro čtení. Profil Extended použijte jen při potvrzené podpoře rozšířených registrů.
+4. Pro 8 EVI MH vyberte **Starší (EVI)** (anglicky **Legacy**). Pokud znáte verzi mapy, použijte příslušný pevný profil z tabulky níže. Automatická detekce zkouší i rozšířené adresy, což může na některých regulátorech vyvolat chybu adresy.
 5. Porovnejte teploty s displejem. Volitelné senzory druhého okruhu, bazénu, soláru nebo solanky povolte jen pro osazené příslušenství.
+
+## Volba profilu od verze 0.2.0
+
+Pokud vám na EVI funguje Legacy, ponechte ho. Při aktualizaci se profil, ID entit ani povolení ovládání nemění. Rozhoduje verze mapy Modbus v dokumentaci konkrétního regulátoru. I u stejné řady může aktualizace firmwaru mapu změnit.
+
+| Profil | Regulátor nebo verze protokolu | Rozsah a ověření |
+| --- | --- | --- |
+| Legacy | 8 EVI MH, CP-1018, aplikace 32.1 | Nejvýše 30001–30018 a 40001–40012. Na čerpadle ověřeno čtení a vybrané zápisy ve starších verzích integrace. Ve verzi 0.2.0 test s naměřenými daty. |
+| v1.3 | Mapa z roku 2018 se sudými adresami | Pouze čtení, simulace |
+| Pouze vstupy | Základní souvislá mapa bez čtení příkazů | Jeden dotaz FC04 na 30001–30018, bez FC03 a zápisů, simulace |
+| 2.34 / 2.35 | Údaje kompresoru a poruchové kódy | Do 30024 a 40014, simulace |
+| xxx.41 / AC781150 | Včetně AC781150_52_v4.3.3.0 | Do 30026 a 40016, simulace |
+| 2025 | AC781180_52_v4.3.3.24 a AC781207_52_v1.0.3.2 | Do 30076 a 40021, simulace |
+| Grandis 2026 | Grandis, Grandis OEM a Grandis UNI s mapou ze 7. 4. 2026 | Do 30079 a 40024 včetně diagnostiky SG Ready, simulace |
+
+Čtyři pevné rozšířené profily vyžadují všechny uvedené bloky. U map 2025 a 2026 se vynechává rezervovaná adresa 30022. Automatická detekce zvládne i některé neúplné mapy, například když chybí souhrnné čítače a přitom jsou k dispozici denní hodnoty. Profil Rozšířený přijme i podporované bloky vyplněné nulami. Použijte ho jen v případě, že rozšířené adresy potvrzuje výrobce. [Dokumentace jednotlivých verzí](protocol.md#hardware-evidence).
+
+**PRO a Aconomis.** Pokud regulátor poskytuje registry 30020 a 30024, můžete v možnostech vybrat výkon ve wattech pro PRO nebo otáčky kompresoru podle dokumentace. Bez jistoty ponechte hodnoty bez jednotek. Výkon a otáčky mají oddělené entity i historii. Regulátor neposkytuje spolehlivý identifikátor řady.
+
+**SG Ready.** Na potvrzené mapě 2026 lze v seznamu entit povolit šest diagnostických údajů. Jde o vstupy SG1 a SG2, povolení SG přes Modbus, režim a limity příkonu v kW a procentech. Pokud oba bloky SG obsahují jen nuly, automatika je neaktivuje. U ověřené mapy použijte pevný profil Grandis 2026. Změna provozního režimu zachová aktuální příznaky SG. Integrace nemění limity SG, servisní parametry ani hodnoty čidel.
+
+**Hlášení kompatibility.** V nabídce integrace stáhněte diagnostiku a do [formuláře na GitHubu](https://github.com/bzumik1/ha-acond/issues/new?template=compatibility.yml) zkopírujte pouze část `compatibility`. Obsahuje profil, rozpoznanou mapu, podporu SG a seznam klíčů registrů bez hodnot a síťových údajů. Přidejte model, verzi softwaru a údaje, které jste porovnali s panelem. Kvůli hlášení není potřeba zkoušet zápisy.
 
 ## Použití
 

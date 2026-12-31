@@ -24,7 +24,7 @@
           "host": "Zadejte IP adresu nebo název hostitele tepelného čerpadla bez protokolu a portu.",
           "port": "Výchozí port pro Modbus TCP je 502.",
           "device_id": "Použijte 1, pokud vám servisní technik nesdělil jiné ID.",
-          "profile": "Pokud neznáte mapu registrů regulátoru, ponechte automatickou detekci. U regulátoru s mapou v1.3 z roku 2018 vyberte tento profil ručně."
+          "profile": "Pro 8 EVI MH použijte profil Starší (EVI). Znáte-li verzi mapy, vyberte ji, aby se nečetly novější adresy. Automatická detekce zkouší i rozšířené adresy. Mapu v1.3 vyberte ručně."
         }
       },
       "reconfigure": {
@@ -39,7 +39,7 @@
           "host": "Zadejte IP adresu nebo název hostitele tepelného čerpadla bez protokolu a portu.",
           "port": "Výchozí port pro Modbus TCP je 502.",
           "device_id": "Použijte 1, pokud vám servisní technik nesdělil jiné ID.",
-          "profile": "Pokud neznáte mapu registrů regulátoru, ponechte automatickou detekci. U regulátoru s mapou v1.3 z roku 2018 vyberte tento profil ručně."
+          "profile": "Pro 8 EVI MH použijte profil Starší (EVI). Znáte-li verzi mapy, vyberte ji, aby se nečetly novější adresy. Automatická detekce zkouší i rozšířené adresy. Mapu v1.3 vyberte ručně."
         }
       }
     }
@@ -48,12 +48,18 @@
     "step": {
       "init": {
         "data": {
-          "controls_enabled": "Povolit ovládání tepelného čerpadla"
+          "controls_enabled": "Povolit ovládání tepelného čerpadla",
+          "compressor_units": "Výkon tepelného čerpadla nebo otáčky kompresoru"
         },
         "data_description": {
-          "controls_enabled": "Umožní aplikaci Home Assistant a automatizacím měnit nastavení, například teploty a provozní režim. Pokud chcete čerpadlo pouze sledovat, ponechte volbu vypnutou."
+          "controls_enabled": "Umožní aplikaci Home Assistant a automatizacím měnit nastavení, například teploty a provozní režim. Pokud chcete čerpadlo pouze sledovat, ponechte volbu vypnutou.",
+          "compressor_units": "Podle dokumentace svého modelu vyberte, co udávají registry 30020 a 30024. Pokud si nejste jistí, ponechte pouze hodnoty registrů bez jednotek."
         }
       }
+    },
+    "abort": {
+      "read_only_profile": "Tento profil umožňuje pouze čtení. Profil lze změnit přes nabídku Znovu nakonfigurovat.",
+      "entry_changed": "Nastavení čerpadla se mezitím změnilo. Otevřete možnosti znovu."
     }
   },
   "selector": {
@@ -62,7 +68,19 @@
         "auto": "Automatická detekce",
         "legacy": "Starší (EVI)",
         "extended": "Rozšířený",
-        "v13": "v1.3 (2018, pouze čtení)"
+        "v13": "v1.3 (2018, pouze čtení)",
+        "v234": "2.34 / 2.35",
+        "v41": "xxx.41 / AC781150 (4.3.3.0)",
+        "v2025": "2025 (AC781180 / AC781207)",
+        "v2026": "Grandis 2026 (SG Ready)",
+        "inputs_only": "Pouze vstupy (FC04, pouze čtení)"
+      }
+    },
+    "compressor_units": {
+      "options": {
+        "raw": "Pouze hodnoty registrů bez jednotek",
+        "capacity": "Výkon tepelného čerpadla řady PRO (W)",
+        "rpm": "Otáčky kompresoru (ot/min)"
       }
     }
   },
@@ -179,6 +197,18 @@
       "compressor_actual_raw": {
         "name": "Otáčky kompresoru nebo výkon (hodnota registru)"
       },
+      "heat_pump_capacity_limit": {
+        "name": "Maximální výkon tepelného čerpadla"
+      },
+      "heat_pump_capacity": {
+        "name": "Aktuální topný nebo chladicí výkon"
+      },
+      "compressor_speed_limit": {
+        "name": "Maximální otáčky kompresoru"
+      },
+      "compressor_speed": {
+        "name": "Aktuální otáčky kompresoru"
+      },
       "primary_pump_speed": {
         "name": "Otáčky primárního oběhového čerpadla"
       },
@@ -238,6 +268,21 @@
       },
       "secmono_fault_code": {
         "name": "Kód poruchy SECMono"
+      },
+      "sg_type": {
+        "name": "Režim SG Ready",
+        "state": {
+          "legacy": "Původní režim",
+          "zero_power": "Nulový příkon",
+          "power_limit": "Limit v kW",
+          "percentage_limit": "Limit v procentech"
+        }
+      },
+      "sg_power_limit": {
+        "name": "Limit příkonu SG Ready"
+      },
+      "sg_percentage_limit": {
+        "name": "Procentní limit příkonu SG Ready"
       }
     },
     "binary_sensor": {
@@ -303,6 +348,15 @@
       },
       "plc_reset": {
         "name": "Reset řídicí jednotky"
+      },
+      "sg1": {
+        "name": "Vstup SG Ready 1"
+      },
+      "sg2": {
+        "name": "Vstup SG Ready 2"
+      },
+      "sg_modbus_enabled": {
+        "name": "SG Ready přes Modbus"
       }
     },
     "climate": {

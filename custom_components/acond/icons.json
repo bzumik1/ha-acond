@@ -25,6 +25,18 @@
       "compressor_actual_raw": {
         "default": "mdi:speedometer"
       },
+      "heat_pump_capacity_limit": {
+        "default": "mdi:heat-pump-outline"
+      },
+      "heat_pump_capacity": {
+        "default": "mdi:heat-pump"
+      },
+      "compressor_speed_limit": {
+        "default": "mdi:speedometer-slow"
+      },
+      "compressor_speed": {
+        "default": "mdi:speedometer"
+      },
       "primary_pump_speed": {
         "default": "mdi:pump"
       },
@@ -48,6 +60,15 @@
       },
       "expansion_valve_position": {
         "default": "mdi:valve"
+      },
+      "sg_type": {
+        "default": "mdi:transmission-tower"
+      },
+      "sg_power_limit": {
+        "default": "mdi:transmission-tower"
+      },
+      "sg_percentage_limit": {
+        "default": "mdi:percent"
       }
     },
     "select": {
@@ -118,6 +139,15 @@
       },
       "plc_reset": {
         "default": "mdi:restart"
+      },
+      "sg1": {
+        "default": "mdi:transmission-tower"
+      },
+      "sg2": {
+        "default": "mdi:transmission-tower"
+      },
+      "sg_modbus_enabled": {
+        "default": "mdi:transmission-tower"
       }
     }
   }

@@ -15,7 +15,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import AcondConfigEntry, AcondCoordinator
 from .entity import AcondEntity
-from .number import Setpoint, invalid_command, pump_status, temperature
+from .number import Setpoint, invalid_command, temperature
 
 PARALLEL_UPDATES = 1
 
@@ -88,7 +88,7 @@ class AcondRoom(AcondEntity, ClimateEntity):
     def hvac_mode(self) -> HVACMode | None:
         """Reflect panel mode. Automatic source selection is still heating."""
         data = self.coordinator.data
-        status = pump_status(data)
+        status = data.status
         mode = data.inputs.get(30014)
         if status is None or mode not in (0, 1, 3, 4, 5, 6):
             return None

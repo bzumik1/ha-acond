@@ -14,6 +14,7 @@ from modbus_connection.mock import MockModbusConnection, MockModbusUnit, WriteEv
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.acond.const import DOMAIN
+from custom_components.acond.protocol import PROFILES
 
 
 @pytest.fixture(autouse=True)
@@ -219,3 +220,70 @@ async def test_options(hass: HomeAssistant, config_entry: MockConfigEntry) -> No
         reload_entry.assert_awaited_once_with(config_entry.entry_id)
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert config_entry.options == {"controls_enabled": True}
+
+
+@pytest.mark.parametrize(
+    "config_entry",
+    [{"controls_enabled": True, "compressor_units": "rpm"}],
+    indirect=True,
+)
+async def test_reconfigure_fc04(
+    hass: HomeAssistant, config_entry: MockConfigEntry, evi_unit: MockModbusUnit
+) -> None:
+    """Validate all profile choices and clear stored control permissions on FC04."""
+    config_entry.add_to_hass(hass)
+    form = await config_entry.start_reconfigure_flow(hass)
+    for profile in PROFILES:
+        data = {**config_entry.data, "profile": profile}
+        assert form["data_schema"](data) == data
+    with patch.object(hass.config_entries, "async_reload"):
+        result = await hass.config_entries.flow.async_configure(
+            form["flow_id"], {**config_entry.data, "profile": "inputs_only"}
+        )
+        await hass.async_block_till_done()
+    assert result["reason"] == "reconfigure_successful"
+    result = await hass.config_entries.options.async_init(config_entry.entry_id)
+    assert result["reason"] == "read_only_profile"
+    assert config_entry.options == {"controls_enabled": False}
+    assert [event.register_type for event in evi_unit.read_events] == ["input"]
+
+
+@pytest.mark.parametrize("entry_data", ["inputs_only"], indirect=True)
+async def test_profile_change_keeps_options_accessible(
+    hass: HomeAssistant, config_entry: MockConfigEntry
+) -> None:
+    """A cached property must not hide options after switching back to Legacy."""
+    config_entry.add_to_hass(hass)
+    assert config_entry.supports_options
+    result = await hass.config_entries.options.async_init(config_entry.entry_id)
+    assert result["reason"] == "read_only_profile"
+    form = await config_entry.start_reconfigure_flow(hass)
+    with patch.object(hass.config_entries, "async_reload"):
+        await hass.config_entries.flow.async_configure(
+            form["flow_id"], {**config_entry.data, "profile": "legacy"}
+        )
+        await hass.async_block_till_done()
+    assert config_entry.supports_options
+    options = await hass.config_entries.options.async_init(config_entry.entry_id)
+    assert options["data_schema"]({}) == {"controls_enabled": False}
+
+
+@pytest.mark.parametrize("config_entry", [{"controls_enabled": True}], indirect=True)
+async def test_old_options_form(
+    hass: HomeAssistant, config_entry: MockConfigEntry
+) -> None:
+    """An option form opened for a previous pump cannot restore the old grant."""
+    config_entry.add_to_hass(hass)
+    options = await hass.config_entries.options.async_init(config_entry.entry_id)
+    form = await config_entry.start_reconfigure_flow(hass)
+    with patch.object(hass.config_entries, "async_reload"):
+        await hass.config_entries.flow.async_configure(
+            form["flow_id"], {**config_entry.data, "port": 1502}
+        )
+        await hass.async_block_till_done()
+    assert config_entry.options == {"controls_enabled": False}
+    result = await hass.config_entries.options.async_configure(
+        options["flow_id"], {"controls_enabled": True}
+    )
+    assert result["reason"] == "entry_changed"
+    assert config_entry.options == {"controls_enabled": False}

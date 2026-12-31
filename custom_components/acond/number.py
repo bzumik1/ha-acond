@@ -23,13 +23,6 @@ def invalid_command() -> ServiceValidationError:
     )
 
 
-def pump_status(data: Snapshot) -> int | None:
-    """Reject missing or invalid status without treating the off state as missing."""
-    status = data.inputs.get(30007)
-    # Bits 13–15 are reserved on both supported layouts.
-    return status if status is not None and 0 <= status <= 0x1FFF else None
-
-
 def temperature(raw: int | None, minimum: int, maximum: int) -> float | None:
     """Decode a nonnegative temperature in tenths, excluding invalid readings."""
     if raw is None or not minimum * 10 <= raw <= maximum * 10:
@@ -107,7 +100,7 @@ class AcondReturnTemperature(AcondEntity, NumberEntity):
         return (
             super().available
             and self.coordinator.controls_enabled
-            and pump_status(self.coordinator.data) is not None
+            and self.coordinator.data.status is not None
             and _RETURN.supported(self.coordinator.data)
             and self.coordinator.data.inputs.get(30015) == 2
             and self.native_value is not None

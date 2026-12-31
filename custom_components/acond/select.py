@@ -9,7 +9,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .const import SELECTABLE_MODES
 from .coordinator import AcondConfigEntry, AcondCoordinator
 from .entity import AcondEntity
-from .number import invalid_command, pump_status
+from .number import invalid_command
 from .protocol import Snapshot
 
 PARALLEL_UPDATES = 1
@@ -87,7 +87,7 @@ class AcondSelect(AcondEntity, SelectEntity):
         return (
             super().available
             and self.coordinator.controls_enabled
-            and pump_status(self.coordinator.data) is not None
+            and self.coordinator.data.status is not None
             and self.entity_description.supported(self.coordinator.data)
             and self.current_option is not None
         )

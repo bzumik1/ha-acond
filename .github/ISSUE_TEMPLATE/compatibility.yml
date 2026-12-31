@@ -1,0 +1,40 @@
+name: ACOND compatibility / Kompatibilita ACOND
+description: Report a working or partially supported controller. Hlášení fungujícího nebo částečně podporovaného regulátoru.
+title: "[Compatibility] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Readings alone are useful. No test writes are needed.
+        Hlášení je veřejné. Stačí výsledky čtení. Kvůli hlášení nic nezapisujte do čerpadla.
+  - type: input
+    id: model
+    attributes:
+      label: Heat pump and controller / Čerpadlo a regulátor
+      placeholder: 8 EVI MH, CP-1018
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Firmware, HA Core and ACOND integration versions / Verze firmwaru, HA Core a integrace ACOND
+      description: Include the protocol revision if known. Pokud ji znáte, přidejte verzi mapy Modbus.
+    validations:
+      required: true
+  - type: textarea
+    id: findings
+    attributes:
+      label: Profile, working features and discrepancies / Profil, funkční údaje a rozdíly
+      description: Which values match the panel? Which are missing? Které údaje souhlasí s panelem a které chybí?
+    validations:
+      required: true
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Compatibility summary / Přehled kompatibility
+      description: |
+        From the HA diagnostics download, paste only the compatibility section. Skip if unavailable.
+        Z diagnostiky HA vložte pouze část compatibility. Pokud ji nemáte, pole vynechte.
+        Never include the whole file, addresses, serial numbers or credentials.
+        Nepřikládejte celý soubor, adresy, sériová čísla ani přihlašovací údaje.
+      render: json

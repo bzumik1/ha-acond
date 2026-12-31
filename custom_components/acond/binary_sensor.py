@@ -23,6 +23,7 @@ class AcondBinarySensorDescription(BinarySensorEntityDescription):
 
     address: int
     bit: int | None = None
+    requires_sg: bool = False
 
     def decode(self, word: int) -> bool | None:
         """Return unknown for invalid boolean values, never mask them to bit 0."""
@@ -45,6 +46,8 @@ def _status(
         key=key,
         address=30007,
         bit=bit,
+        requires_sg=bit >= 13,
+        entity_category=EntityCategory.DIAGNOSTIC if bit >= 13 else None,
         device_class=device_class,
         entity_registry_enabled_default=not optional,
     )
@@ -67,6 +70,9 @@ BINARY_SENSORS = (
     _status(10, "summer_mode", device_class=None),
     _status(11, "brine_circulation", optional=True),
     _status(12, "cooling"),
+    _status(13, "sg1", optional=True, device_class=None),
+    _status(14, "sg2", optional=True, device_class=None),
+    _status(15, "sg_modbus_enabled", optional=True, device_class=None),
     AcondBinarySensorDescription(
         key="manual_pump_speed",
         address=30026,
@@ -124,6 +130,7 @@ async def async_setup_entry(
         AcondBinarySensor(coordinator, description)
         for description in descriptions
         if description.address in coordinator.data.inputs
+        and (not description.requires_sg or coordinator.data.sg_ready)
     )
 
 

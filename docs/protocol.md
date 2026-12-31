@@ -2,18 +2,31 @@
 
 The controller is the Modbus TCP server. Home Assistant is the client. ACOND input 30001 is FC04 offset 0. Holding 40001 is FC03 offset 0. Setpoints use signed 16-bit tenths of a degree Celsius. The legacy communication status on the controller can indicate a timeout when data exchange stops. Check the controller's MaxCommDataRefresh setting against the 5-second update interval.
 
-| Profile | Selection and limitations |
-| --- | --- |
-| Auto | Detects contiguous layouts at setup. Uses readable register groups and rejects empty extensions. Reload after a firmware or capability change. |
-| Legacy | Limits polling to the base map. The 8 EVI MH requires two reads per update, 18 input words and 12 holding words. |
-| Extended | For documented newer controllers whose optional blocks can be all zero when idle. Unsupported addresses still limit discovery. A successful read alone cannot prove that hardware is fitted. |
-| v1.3 | Explicit read-only profile for the even-offset 2018 map. No controls. Check the controller protocol revision before selecting it. |
+## Compatibility
+
+Choose the map printed in the controller documentation. The same controller family can use different maps across firmware releases. If the existing Legacy profile works, keep it. Updating the integration preserves the configured profile, entity IDs and control permission.
+
+| Profile in 0.2.0 | Documented layout or use case | Register coverage | Evidence |
+| --- | --- | --- | --- |
+| Legacy | 8 EVI MH, CP-1018, application 32.1 | 30001–30018 and 40001–40012 at most | Physical reads and selected writes on earlier releases, captured data replay in 0.2.0 |
+| v1.3 | 2018 even-offset map | FC04 offsets 0–12 and FC03 offsets 0–10 in steps of two, read-only | Simulation |
+| Inputs only | Contiguous base map where holding reads are unwanted | One FC04 read of 30001–30018, no FC03 or commands | Simulation |
+| 2.34 / 2.35 | Extended compressor and fault data | Through 30024 and 40014 | Simulation |
+| xxx.41 / AC781150 | Includes AC781150_52_v4.3.3.0 | Through 30026 and 40016 | Simulation |
+| 2025 | AC781180_52_v4.3.3.24 and AC781207_52_v1.0.3.2 | Through 30076 and 40021, excluding 30022 | Simulation |
+| Grandis 2026 | Grandis, Grandis OEM and Grandis UNI revisions below | Through 30079 and 40024, excluding 30022 | Simulation |
+
+The four fixed extended profiles require their documented blocks. They never probe beyond the selected map. A readable register does not prove that the corresponding accessory is installed. There is no model identifier that distinguishes PRO from Aconomis reliably. For these series, check the actual protocol revision and equipment. Controllers offering only HTTP or an incompatible fieldbus are outside scope.
+
+**Automatic detection** checks the contiguous base and probes for extensions during setup. It can encounter an illegal address on older controllers. Use a fixed profile if unsupported reads cause persistent errors. The integration keeps readable measurements when optional counters or command groups are absent. It retries discovery after a transport failure and caches the successful groups for polling. Reload after firmware changes. **Extended** also accepts idle zero-filled extensions, so select it only with documented support. Both discovery modes require additional evidence for SG Ready.
 
 ## Hardware evidence
 
 An 8 EVI MH using a CP-1018 returned both base blocks, with live temperatures and an advancing counter. Its own Modbus page lists 30001–30018 and 40001–40012. The next two input words and eight holding words returned zero. Input 30021 and holding 40021 failed with illegal address. Requesting the first 24 inputs together rejected the entire request.
 
-The extended layouts follow ACOND documents 2.34, 2.35, xxx.41, AC781150, AC781180 and AC781207, available in the [protocol archive](https://github.com/tomcer/ha-extensions/tree/master/acond/docs). They are covered by simulated responses. There is no guarantee that every Grandis, Economis, PRO or earlier controller implements a specific map. A controller exposing only HTTP or an incompatible fieldbus is outside this integration's scope.
+See the [archived ACOND maps from 2018 to 2025](https://github.com/tomcer/ha-extensions/tree/f1a1185a1f445c473ab9d5df0fc3015b56c29f7e/acond/docs) and the [manufacturer catalogue](https://www.acond.cz/ke-stazeni). The 7 April 2026 maps are [Grandis AC781150_52_v4.3.3.25](https://dokumentace.acond.cz/public/AC-Z008-EN.pdf), [Grandis OEM AC781180_52_v4.3.3.25](https://dokumentace.acond.cz/public/AC-Z009-EN.pdf) and [Grandis UNI AC781207_52_v1.0.3.4](https://dokumentace.acond.cz/public/AC-Z010-EN.pdf).
+
+To [report a controller](https://github.com/bzumik1/ha-acond/issues/new?template=compatibility.yml), download diagnostics from the integration menu. Copy only `compatibility`. It includes the selected profile, detected layout, SG support and normalized register keys. For v1.3 these keys represent the common fields after conversion from even offsets. No sensor values or network settings are included in this section. Describe what you compared with the panel. Testing commands is optional.
 
 ## Reading and control
 
@@ -28,7 +41,13 @@ The extended layouts follow ACOND documents 2.34, 2.35, xxx.41, AC781150, AC7811
 
 Command echoes and measured feedback can differ. The integration uses input values for display. It never writes during discovery. Explicit control uses single-register FC06 commands. Physical writes have not been verified across controller generations. No PLC reset, injected temperature measurements or fault acknowledgement are exposed.
 
-Register 30007 distinguishes running, fault, hot water heating, circulation, defrost and backup. A running circulation pump alone does not establish compressor activity. On extended maps, 30045 can provide separate component flags. Registers 30020 and 30024 have model-dependent units and are raw diagnostics. Multiword lifetime counters are omitted until the word order is verified. Daily energy registers and instantaneous readings are separate measurements.
+Register 30007 distinguishes running, fault, hot water heating, circulation, defrost and backup. A running circulation pump alone does not establish compressor activity. On extended maps, 30045 can provide separate component flags. The quiet schedule in 30032–30034 is read-only. Daily energy and instantaneous power are separate measurements. Multiword lifetime totals and runtime counters stay in raw diagnostics because word order and the overlapping minute fields need confirmation. Condensing and evaporating readings are temperatures in °C. These maps do not document pressure readings.
+
+### Compressor and grid diagnostics
+
+- With both 30020 and 30024, **Configure** offers raw diagnostics by default, PRO output in watts, or speed in rpm. Select units only after checking the manual. A reading of 5000 is plausible for either unit. Each interpretation uses distinct entity IDs so histories cannot mix. The limit has no measurement statistics. Code 30044 describes thermal capacity. Driver codes remain numeric because fault tables differ.
+- The 2026 map adds SG1, SG2 and SG control via Modbus in bits 13–15 of 30007. The three other disabled diagnostics are the SG type (30077), limit in tenths of a kW (30078) and percentage limit (30079). Types 0–3 mean legacy, zero consumption, a kW limit and a percentage limit. These limits are settings, separate from actual power.
+- Discovery requires readable endpoints 30076 and 40021 and two complete, plausible SG groups at 30077–30079 and 40022–40024. If both groups read entirely zero, only the fixed 2026 profile enables SG interpretation. Older maps continue to reject high bits for control. A mode change preserves current SG flags on confirmed hardware by rereading 40006 immediately before the write. It clears the acknowledgement bit and never sets an SG limit. No HA command writes registers 40022–40024.
 
 ## Confirming commands
 

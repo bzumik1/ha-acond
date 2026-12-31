@@ -24,7 +24,7 @@
           "host": "Enter the IP address or hostname of the heat pump without a URL scheme or port.",
           "port": "The default Modbus TCP port is 502.",
           "device_id": "Use 1 unless your installer specified a different unit ID.",
-          "profile": "Use automatic detection unless you know the controller's register map. Select v1.3 manually for a 2018 controller with that map."
+          "profile": "Use Legacy for the 8 EVI MH. Select a known map version to avoid reading newer addresses. Automatic detection probes extended addresses. Select v1.3 manually."
         }
       },
       "reconfigure": {
@@ -39,7 +39,7 @@
           "host": "Enter the IP address or hostname of the heat pump without a URL scheme or port.",
           "port": "The default Modbus TCP port is 502.",
           "device_id": "Use 1 unless your installer specified a different unit ID.",
-          "profile": "Use automatic detection unless you know the controller's register map. Select v1.3 manually for a 2018 controller with that map."
+          "profile": "Use Legacy for the 8 EVI MH. Select a known map version to avoid reading newer addresses. Automatic detection probes extended addresses. Select v1.3 manually."
         }
       }
     }
@@ -48,12 +48,18 @@
     "step": {
       "init": {
         "data": {
-          "controls_enabled": "Enable heat pump controls"
+          "controls_enabled": "Enable heat pump controls",
+          "compressor_units": "Heat pump capacity or compressor speed"
         },
         "data_description": {
-          "controls_enabled": "Allow Home Assistant and its automations to change settings such as temperatures and operating mode. Leave this off for read-only monitoring."
+          "controls_enabled": "Allow Home Assistant and its automations to change settings such as temperatures and operating mode. Leave this off for read-only monitoring.",
+          "compressor_units": "Check your model’s documentation for registers 30020 and 30024. If unsure, keep the raw values without units."
         }
       }
+    },
+    "abort": {
+      "read_only_profile": "This profile is read-only. Use Reconfigure to change profiles.",
+      "entry_changed": "The heat pump settings changed while the form was open. Reopen the options and check the settings."
     }
   },
   "selector": {
@@ -62,7 +68,19 @@
         "auto": "Automatic detection",
         "legacy": "Legacy (EVI)",
         "extended": "Extended",
-        "v13": "v1.3 (2018, read-only)"
+        "v13": "v1.3 (2018, read-only)",
+        "v234": "2.34 / 2.35",
+        "v41": "xxx.41 / AC781150 (4.3.3.0)",
+        "v2025": "2025 (AC781180 / AC781207)",
+        "v2026": "Grandis 2026 (SG Ready)",
+        "inputs_only": "Inputs only (FC04, read-only)"
+      }
+    },
+    "compressor_units": {
+      "options": {
+        "raw": "Raw values only (no units)",
+        "capacity": "PRO heat pump capacity (W)",
+        "rpm": "Compressor speed (rpm)"
       }
     }
   },
@@ -179,6 +197,18 @@
       "compressor_actual_raw": {
         "name": "Compressor speed or output (raw)"
       },
+      "heat_pump_capacity_limit": {
+        "name": "Maximum heat pump capacity"
+      },
+      "heat_pump_capacity": {
+        "name": "Current heating or cooling capacity"
+      },
+      "compressor_speed_limit": {
+        "name": "Maximum compressor speed"
+      },
+      "compressor_speed": {
+        "name": "Current compressor speed"
+      },
       "primary_pump_speed": {
         "name": "Primary circulation pump speed"
       },
@@ -238,6 +268,21 @@
       },
       "secmono_fault_code": {
         "name": "SECMono fault code"
+      },
+      "sg_type": {
+        "name": "SG Ready mode",
+        "state": {
+          "legacy": "Legacy",
+          "zero_power": "Zero power",
+          "power_limit": "Limit in kW",
+          "percentage_limit": "Percentage limit"
+        }
+      },
+      "sg_power_limit": {
+        "name": "SG Ready power limit"
+      },
+      "sg_percentage_limit": {
+        "name": "SG Ready percentage limit"
       }
     },
     "binary_sensor": {
@@ -303,6 +348,15 @@
       },
       "plc_reset": {
         "name": "Controller reset"
+      },
+      "sg1": {
+        "name": "SG Ready input 1"
+      },
+      "sg2": {
+        "name": "SG Ready input 2"
+      },
+      "sg_modbus_enabled": {
+        "name": "SG Ready via Modbus"
       }
     },
     "climate": {

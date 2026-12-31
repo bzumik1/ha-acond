@@ -10,6 +10,7 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import (
+    REVOLUTIONS_PER_MINUTE,
     EntityCategory,
     UnitOfEnergy,
     UnitOfPower,
@@ -19,14 +20,20 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import OPERATING_MODES
+from .const import (
+    COMPRESSOR_REGISTERS,
+    CONF_COMPRESSOR_UNITS,
+    OPERATING_MODES,
+    CompressorUnits,
+)
 from .coordinator import AcondConfigEntry, AcondCoordinator
 from .entity import AcondEntity
 
 PARALLEL_UPDATES = 0
 
 _REGULATIONS = {0: "acondtherm", 1: "equitherm", 2: "manual"}
-# Register 30044 is a model code, not a power reading in kW.
+_SG_TYPES = {0: "legacy", 1: "zero_power", 2: "power_limit", 3: "percentage_limit"}
+# Register 30044 encodes a thermal capacity class.
 _RATED_POWER_KW = {1: 12, 2: 5, 6: 20}
 
 
@@ -43,6 +50,7 @@ class AcondSensorDescription(SensorEntityDescription):
     address: int
     minimum: int = 0
     maximum: int = 32767
+    compressor_units: CompressorUnits | None = None
     convert: Callable[[int], int | float | str | None] = int
 
     def decode(self, word: int) -> int | float | str | None:
@@ -153,8 +161,41 @@ SENSORS = (
     ),
     _temperature(30018, "outlet_temperature", -100, 900),
     _temperature(30019, "cooling_target", 100, 300, target=True, optional=True),
-    # 30020/30024 represent watts on PRO and rpm on other series. A register
-    # map alone cannot identify the series, so never assign units or statistics.
+    # Only the user can identify the units. Keep the two interpretations
+    # separate from each other and from the original unitless diagnostics.
+    AcondSensorDescription(
+        key="heat_pump_capacity_limit",
+        address=30020,
+        compressor_units=CompressorUnits.CAPACITY,
+        minimum=2000,
+        maximum=20000,
+        device_class=SensorDeviceClass.POWER,
+        native_unit_of_measurement=UnitOfPower.WATT,
+    ),
+    AcondSensorDescription(
+        key="heat_pump_capacity",
+        address=30024,
+        compressor_units=CompressorUnits.CAPACITY,
+        maximum=20000,
+        device_class=SensorDeviceClass.POWER,
+        native_unit_of_measurement=UnitOfPower.WATT,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    AcondSensorDescription(
+        key="compressor_speed_limit",
+        address=30020,
+        compressor_units=CompressorUnits.RPM,
+        maximum=7000,
+        native_unit_of_measurement=REVOLUTIONS_PER_MINUTE,
+    ),
+    AcondSensorDescription(
+        key="compressor_speed",
+        address=30024,
+        compressor_units=CompressorUnits.RPM,
+        maximum=7000,
+        native_unit_of_measurement=REVOLUTIONS_PER_MINUTE,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
     AcondSensorDescription(
         key="compressor_limit_raw",
         address=30020,
@@ -234,6 +275,34 @@ SENSORS = (
     _temperature(30049, "discharge_temperature", -32768, 32767),
     _daily_energy(30073, "cooling_energy_today"),
     _daily_energy(30074, "cooling_electrical_energy_today"),
+    AcondSensorDescription(
+        key="sg_type",
+        address=30077,
+        device_class=SensorDeviceClass.ENUM,
+        options=list(_SG_TYPES.values()),
+        convert=_SG_TYPES.get,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+    ),
+    AcondSensorDescription(
+        key="sg_power_limit",
+        address=30078,
+        maximum=1000,
+        convert=_tenths,
+        device_class=SensorDeviceClass.POWER,
+        native_unit_of_measurement=UnitOfPower.KILO_WATT,
+        suggested_display_precision=1,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+    ),
+    AcondSensorDescription(
+        key="sg_percentage_limit",
+        address=30079,
+        maximum=100,
+        native_unit_of_measurement=UnitOfRatio.PERCENTAGE,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+    ),
 )
 
 
@@ -244,10 +313,20 @@ async def async_setup_entry(
 ) -> None:
     """Set up sensors for the input registers supported by this controller."""
     coordinator = entry.runtime_data
+    inputs = coordinator.data.inputs
+    units = (
+        entry.options.get(CONF_COMPRESSOR_UNITS)
+        if COMPRESSOR_REGISTERS.issubset(inputs)
+        else None
+    )
     async_add_entities(
         AcondSensor(coordinator, description)
         for description in SENSORS
-        if description.address in coordinator.data.inputs
+        if description.address in inputs
+        and (
+            description.compressor_units is None
+            or description.compressor_units == units
+        )
     )
 
 

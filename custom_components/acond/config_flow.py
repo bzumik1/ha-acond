@@ -28,6 +28,8 @@ from modbus_connection import ModbusError, ModbusTcpParams
 
 from .const import (
     CASCADE_DEVICE_ID,
+    COMPRESSOR_REGISTERS,
+    CONF_COMPRESSOR_UNITS,
     CONF_CONTROLS_ENABLED,
     CONF_PROFILE,
     DEFAULT_DEVICE_ID,
@@ -35,8 +37,9 @@ from .const import (
     DEFAULT_PROFILE,
     DOMAIN,
     MANUFACTURER,
+    CompressorUnits,
 )
-from .protocol import AcondDevice, AcondError
+from .protocol import PROFILES, READ_ONLY_PROFILES, AcondDevice, AcondError
 
 _ENDPOINT_KEYS = (CONF_HOST, CONF_PORT, CONF_DEVICE_ID)
 
@@ -51,7 +54,7 @@ _CONNECTION_SCHEMA = probatio.Schema(
         ),
         probatio.Required(CONF_PROFILE, default=DEFAULT_PROFILE): SelectSelector(
             SelectSelectorConfig(
-                options=[DEFAULT_PROFILE, "legacy", "extended", "v13"],
+                options=list(PROFILES),
                 translation_key=CONF_PROFILE,
             )
         ),
@@ -81,18 +84,11 @@ class AcondConfigFlow(ConfigFlow, domain=DOMAIN):
 
     VERSION = 1
 
-    @classmethod
-    @callback
-    @override
-    def async_supports_options_flow(cls, config_entry: ConfigEntry) -> bool:
-        """The v1.3 protocol is read-only."""
-        return config_entry.data.get(CONF_PROFILE) != "v13"
-
     @staticmethod
     @callback
     @override
     def async_get_options_flow(config_entry: ConfigEntry) -> AcondOptionsFlow:
-        """Configure optional heat pump controls."""
+        """Configure optional controls and measurements."""
         return AcondOptionsFlow()
 
     @override
@@ -122,10 +118,11 @@ class AcondConfigFlow(ConfigFlow, domain=DOMAIN):
                 if entry is not None:
                     options = dict(entry.options)
                     # A different endpoint may be a different physical heat pump.
-                    if data[CONF_PROFILE] == "v13" or any(
+                    if data[CONF_PROFILE] in READ_ONLY_PROFILES or any(
                         data[key] != entry.data[key] for key in _ENDPOINT_KEYS
                     ):
                         options[CONF_CONTROLS_ENABLED] = False
+                        options.pop(CONF_COMPRESSOR_UNITS, None)
                     return self.async_update_reload_and_abort(
                         entry, data_updates=data, options=options
                     )
@@ -175,25 +172,48 @@ class AcondConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class AcondOptionsFlow(OptionsFlowWithReload):
-    """Opt into controls, reloading the entry when the setting changes."""
+    """Reload the entry when controls or measurement options change."""
+
+    # Home Assistant caches options support for the lifetime of an entry.
+    # Check the active profile and the original form context on every submit.
+    _original: tuple[dict[str, Any], dict[str, Any]] | None = None
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Offer read-only monitoring by default."""
+        entry = self.config_entry
+        if entry.data[CONF_PROFILE] in READ_ONLY_PROFILES:
+            return self.async_abort(reason="read_only_profile")
+        context = (dict(entry.data), dict(entry.options))
         if user_input is not None:
+            if self._original != context:
+                return self.async_abort(reason="entry_changed")
             return self.async_create_entry(data=user_input)
 
-        return self.async_show_form(
-            step_id="init",
-            data_schema=probatio.Schema(
-                {
-                    probatio.Required(
-                        CONF_CONTROLS_ENABLED,
-                        default=self.config_entry.options.get(
-                            CONF_CONTROLS_ENABLED, False
-                        ),
-                    ): BooleanSelector(),
-                }
-            ),
-        )
+        self._original = context
+        fields: dict[probatio.Required, BooleanSelector | SelectSelector] = {
+            probatio.Required(
+                CONF_CONTROLS_ENABLED,
+                default=entry.options.get(CONF_CONTROLS_ENABLED, False),
+            ): BooleanSelector(),
+        }
+        # The configured profile can be automatic or the entry may be unloaded.
+        coordinator = getattr(entry, "runtime_data", None)
+        if coordinator is not None and COMPRESSOR_REGISTERS.issubset(
+            coordinator.data.inputs
+        ):
+            fields[
+                probatio.Required(
+                    CONF_COMPRESSOR_UNITS,
+                    default=entry.options.get(
+                        CONF_COMPRESSOR_UNITS, CompressorUnits.RAW
+                    ),
+                )
+            ] = SelectSelector(
+                SelectSelectorConfig(
+                    options=list(CompressorUnits),
+                    translation_key=CONF_COMPRESSOR_UNITS,
+                )
+            )
+        return self.async_show_form(step_id="init", data_schema=probatio.Schema(fields))

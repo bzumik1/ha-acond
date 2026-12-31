@@ -13,7 +13,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import AcondConfigEntry, AcondCoordinator
 from .entity import AcondEntity
-from .number import Setpoint, invalid_command, pump_status, temperature
+from .number import Setpoint, invalid_command, temperature
 
 PARALLEL_UPDATES = 1
 
@@ -64,7 +64,7 @@ class AcondWaterHeater(AcondEntity, WaterHeaterEntity):
     @property
     def current_operation(self) -> str | None:
         """Report DHW activity separately from the controller's power state."""
-        status = pump_status(self.coordinator.data)
+        status = self.coordinator.data.status
         if status is None:
             return None
         if status & (1 << 3):

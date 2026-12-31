@@ -22,7 +22,7 @@ For manual installation, copy the complete [acond folder](custom_components/acon
 
 1. Restart Home Assistant.
 2. Open **Settings → Devices & services → Add integration → ACOND**.
-3. Enter the host without a URL scheme, port and unit ID. Choose **Automatic detection** for contiguous maps, **Legacy** for an 8 EVI MH, or the explicit read-only **v1.3** profile for the older even-offset map. See [profile selection](docs/protocol.md) before forcing Extended.
+3. Enter the host without a URL scheme, port and unit ID. Choose **Legacy** for an 8 EVI MH. If you know the protocol revision, choose its [fixed profile](docs/protocol.md#compatibility). **Automatic detection** tries additional addresses on contiguous maps. Select **v1.3** manually for the 2018 even-offset map.
 4. Compare the room and water temperatures with the pump display. Enable optional sensors only for installed equipment.
 
 Use **Reconfigure** to update the endpoint or profile. Enable controls in **Configure** only after checking readings. An endpoint change requires a fresh opt-in. The integration polls every 5 seconds and checks the effective setting after each command. If the controller does not confirm the value, Home Assistant reports an error. Check the panel before trying again. [How confirmation works](docs/protocol.md#confirming-commands).
@@ -34,9 +34,11 @@ Use **Reconfigure** to update the endpoint or profile. Enable controls in **Conf
 | Room and water temperatures, targets, outdoor air, operating status | Basic map, depending on the registers returned |
 | Second circuit, pool, solar and brine readings | Optional, disabled by default where applicable |
 | Fault codes, pump speed, instantaneous power, COP, daily energy, refrigerant temperatures | Extended maps only, subject to controller support |
+| Output in watts on PRO or compressor speed in rpm | Select the documented units in **Configure** when both compressor registers are present |
+| SG Ready inputs, mode and power limits | Grandis 2026 map, six optional read-only diagnostics |
 | Room thermostats, domestic hot water target, operating mode, regulation and manual return target | Opt-in on compatible maps. Manual return target requires manual regulation |
 
-The 8 EVI MH is the hardware reference. Newer protocol layouts are tested with simulated devices. Model names alone cannot determine firmware capabilities. See [limitations and test evidence](docs/protocol.md).
+The 8 EVI MH is the hardware reference. Newer protocol layouts are tested with simulated devices. Model names alone cannot determine firmware capabilities. See the [compatibility table and test evidence](docs/protocol.md#compatibility). The fixed extended profiles, FC04-only option, compressor units and SG Ready diagnostics require version 0.2.0 or later.
 
 ### Example automation
 
@@ -65,7 +67,7 @@ The integration adds no custom actions, triggers or conditions. Use standard Hom
 - **Missing entities** — inspect disabled entities, check the selected profile and reload after firmware updates. A readable zero does not establish that an accessory exists.
 - **No controls** — check the options, profile and regulation type. A read-only profile cannot be unlocked with the option.
 - **Room target returns to its old value** — check the [room setpoint test](docs/protocol.md#room-setpoint-test). On an 8 EVI MH check **ModbusTCP O.K.** and **MaxCommDataRefresh** on the controller. Live sensor values alone do not prove that the controller is accepting room commands.
-- **Report a problem** — download diagnostics from the integration menu. Review the register values for private information before attaching them to a [report](https://github.com/bzumik1/ha-acond/issues). Include the controller model and firmware.
+- **Report a problem** — download diagnostics from the integration menu. For a [compatibility report](https://github.com/bzumik1/ha-acond/issues/new?template=compatibility.yml), share only the `compatibility` section with the model and firmware. The full file contains readings and settings.
 
 To remove, first disable automations that target the pump. Delete the entry in **Settings → Devices & services**, then remove the download in HACS or the manually installed folder and restart. Removal does not restore previously changed pump settings.
 
