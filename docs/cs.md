@@ -22,7 +22,7 @@ Pokud vám na EVI funguje Legacy, ponechte ho. Při aktualizaci se profil, ID en
 
 | Profil | Regulátor nebo verze protokolu | Rozsah a ověření |
 | --- | --- | --- |
-| Legacy | 8 EVI MH, CP-1018, aplikace 32.1 | Nejvýše 30001–30018 a 40001–40012. Na čerpadle ověřeno čtení a vybrané zápisy ve starších verzích integrace. Ve verzi 0.2.0 test s naměřenými daty. |
+| Legacy | 8 EVI MH, CP-1018, aplikace 32.1 | Nejvýše 30001–30018 a 40001–40012. Na čerpadle ověřeno čtení a změny cílů místnosti a TUV včetně verze 0.2.0. |
 | v1.3 | Mapa z roku 2018 se sudými adresami | Pouze čtení, simulace |
 | Pouze vstupy | Základní souvislá mapa bez čtení příkazů | Jeden dotaz FC04 na 30001–30018, bez FC03 a zápisů, simulace |
 | 2.34 / 2.35 | Údaje kompresoru a poruchové kódy | Do 30024 a 40014, simulace |
@@ -176,3 +176,9 @@ Dne 31. 12. 2026 v 15:08 SEČ jsme přes `select.select_option` změnili provozn
 Na jednotce 8 EVI MH v profilu Legacy jsme 31. 12. 2026 v 16:16 SEČ přes HA Core 2026.12.4 změnili cíl TUV z 45,0 na 45,1 °C a zpět. Poté jsme změnili pokojový cíl z 23,5 na 23,6 °C a zpět. Šest sekund po každém zápisu se nastavení entity shodovalo se zpětnou vazbou regulátoru. Ohřev TUV zůstal aktivní a regulátor nehlásil poruchu.
 
 U provozního režimu a regulace jsme znovu zadali platné volby TČ a AcondTherm. Ověřili jsme výsledné kódy 1 a 0 v registrech 30014 a 30015. Přechod mezi režimy, druhý okruh, ruční zpátečku a odmítnuté povely jsme v tomto testu ověřovali jen v simulaci.
+
+### Ověření verze 0.2.0 na 8 EVI MH
+
+Dne 31. 12. 2026 jsme aktualizovali integraci z 0.1.3 na 0.2.0 v HA Core 2026.12.4. Po restartu HA zůstal aktivní profil Legacy s povoleným ovládáním. Všech 36 entit si zachovalo identifikátory a 24 jich zůstalo povolených. Během odmrazování se odpovídajícím způsobem změnil stav termostatu a po dokončení se vrátil k vytápění.
+
+Při vytápění jsme z HA změnili pokojový cíl z 23,5 na 23,6 °C a zpět. Poté jsme změnili cíl TUV ze 45,0 na 44,9 °C a zpět. Šest sekund po každém ze čtyř zápisů souhlasila hodnota v HA se zpětným čtením z registru 30001 nebo 30005. Čerpadlo dál topilo a nehlásilo poruchu. Provozní režim a regulaci AcondTherm jsme pouze odečetli. Ruční nastavení zpátečky je při této regulaci správně nedostupné. Přepínání režimů, druhý okruh a ruční zpátečku jsme u této verze ověřili v simulaci.

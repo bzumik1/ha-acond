@@ -8,7 +8,7 @@ Choose the map printed in the controller documentation. The same controller fami
 
 | Profile in 0.2.0 | Documented layout or use case | Register coverage | Evidence |
 | --- | --- | --- | --- |
-| Legacy | 8 EVI MH, CP-1018, application 32.1 | 30001–30018 and 40001–40012 at most | Physical reads and selected writes on earlier releases, captured data replay in 0.2.0 |
+| Legacy | 8 EVI MH, CP-1018, application 32.1 | 30001–30018 and 40001–40012 at most | Physical reads and room and hot water target changes through 0.2.0, plus captured data replay |
 | v1.3 | 2018 even-offset map | FC04 offsets 0–12 and FC03 offsets 0–10 in steps of two, read-only | Simulation |
 | Inputs only | Contiguous base map where holding reads are unwanted | One FC04 read of 30001–30018, no FC03 or commands | Simulation |
 | 2.34 / 2.35 | Extended compressor and fault data | Through 30024 and 40014 | Simulation |
@@ -178,3 +178,9 @@ On 31 December 2026 at 15:08 CET we used `select.select_option` to change the op
 On 31 December 2026 at 16:16 CET, we tested an 8 EVI MH with the Legacy profile on HA Core 2026.12.4. We changed the domestic hot water target from 45.0 to 45.1 °C and back, then the room target from 23.5 to 23.6 °C and back. Six seconds after each write, the entity target matched the effective feedback. Domestic hot water heating stayed active and the pump reported no fault.
 
 We selected the existing heat pump mode and AcondTherm regulation again and verified codes 1 and 0 in inputs 30014 and 30015. For this release we tested transitions between modes, the second circuit, manual return and rejected commands in simulation only.
+
+### Version 0.2.0 on the 8 EVI MH
+
+On 31 December 2026 we upgraded from 0.1.3 on HA Core 2026.12.4. After the HA restart, the Legacy profile and opt-in controls remained in place. All 36 registered entities retained their IDs and 24 remained enabled. The climate action tracked a defrost cycle and returned to heating.
+
+During space heating, we used HA to change the room target from 23.5 to 23.6 °C and back, followed by the hot water target from 45.0 to 44.9 °C and back. Six seconds after each of the four writes, the entity target and effective feedback at 30001 or 30005 agreed. Heating continued without a reported fault. We checked heat pump mode and AcondTherm regulation by reading their current values. Manual return control was unavailable as expected under AcondTherm. We tested mode and regulation changes, the second circuit and manual return control in simulation only for this release.
