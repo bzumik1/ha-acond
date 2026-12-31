@@ -28,6 +28,12 @@ Při odinstalaci vypněte navázané automatizace, odeberte položku v Zařízen
 
 [Proč vznikla tato integrace a přehled dalších projektů](related.md) · [Podporované mapy](protocol.md)
 
+## Ověření příkazů
+
+Od verze 0.1.3 integrace ověřuje všechny povely z HA podle platného nastavení regulátoru. Kontroluje oba pokojové okruhy, TUV, ručně zadanou zpátečku, provozní režim a regulaci. U TUV ověřuje požadovanou hodnotu v registru 30005. Na ohřátí vody v zásobníku nečeká. U provozního režimu porovnává kód z registru 30014, protože příkaz v registru 40006 používá jiné kódování.
+
+Integrace odešle povel jednou a hned přečte výsledek. Pokud se hodnoty liší, po 0,5 s a případně po dalších 1,5 s zopakuje pouze čtení. Další příkazy z HA pro stejné čerpadlo mezitím čekají. Když nové čtení selže nebo regulátor požadavek nepotvrdí, HA ohlásí chybu. Před dalším pokusem ověřte stav na panelu. Povel se mohl projevit později. Pokud byla cílová hodnota nastavená už předem, lze potvrdit výsledný stav, ale nelze prokázat zpracování povelu.
+
 ## Požadovaná teplota se vrátí zpět
 
 Termostat v HA ukazuje cílovou teplotu, kterou hlásí regulátor. Od verze 0.1.2 integrace po zápisu ověřuje, že se tento údaj změnil na požadovanou hodnotu. Pokud změnu nepotvrdí, ohlásí chybu. Opakuje pouze čtení. Později může teplotu změnit například časový program.
@@ -129,7 +135,7 @@ Na webu se po celou dobu zobrazovalo ILLEGAL DATA ADDRESS. V záznamu přes okam
 
 Pole MaxCommDataRefresh dovolilo napsat `99:59`, ale po potvrzení zůstala původní hodnota. Ověřili jsme to z výchozích `00:00` i `00:30`. Hodnotu `59:59` regulátor přijal a zobrazil i po opětovném otevření stránky. Je to nejdelší námi ověřená hodnota. Přesnou horní mez výrobce jsme nezjistili. V první minutě intervalového testu potvrdily oba registry změnu z HA na 24 °C i návrat na 23,5 °C.
 
-Test začal 30. 12. 2026 ve 14:20:04 SEČ. V 14:26:41 HA znovu změnil požadovanou teplotu z 23,5 na 23,6 °C a v 14:26:47 ji vrátil na 23,5 °C. Termostat v HA i snímač požadované teploty potvrdily oba kroky. Při pěti dalších kontrolách jsme pouze četli stav. Ve 14:36 a 15:16 čerpadlo topilo při pokojové teplotě 23,6 °C. Ve 14:47, 14:56 a 15:06 ohřívalo TUV. Zápisy jsme v těchto situacích z opatrnosti vynechali. Možnost zápisu během ohřevu TUV zůstává neověřená.
+Test začal 30. 12. 2026 ve 14:20:04 SEČ. V 14:26:41 HA znovu změnil požadovanou teplotu z 23,5 na 23,6 °C a v 14:26:47 ji vrátil na 23,5 °C. Termostat v HA i snímač požadované teploty potvrdily oba kroky. Při pěti dalších kontrolách jsme pouze četli stav. Ve 14:36 a 15:16 čerpadlo topilo při pokojové teplotě 23,6 °C. Ve 14:47, 14:56 a 15:06 ohřívalo TUV. Zápisy jsme v těchto situacích z opatrnosti vynechali. Zápis během ohřevu TUV jsme ověřili následující den.
 
 Interval měl uplynout v 15:20:03. V 15:21:57 web stále ukazoval `59:59`, ale hlásil `ModbusTCP false` a `Exception: ILLEGAL DATA ADDRESS`. Registry 40001 a 30001 shodně ukazovaly 235 (23,5 °C). HA měl čerstvá data a nehlásil poruchu. Čerpadlo dál topilo při 23,6 °C, proto jsme ani tehdy nezapisovali. Neznáme přesný okamžik změny stavu ani výsledek případného zápisu po uplynutí tohoto intervalu. Po obnovení původních `00:00` jsme nastavení ověřili opětovným otevřením stránky. Požadovaná teplota zůstala 23,5 °C.
 
@@ -142,3 +148,9 @@ Dne 31. 12. 2026 ve 13:47 SEČ při režimu HA `off` a regulaci AcondTherm proš
 ### Zápis při aktivním vytápění
 
 Dne 31. 12. 2026 v 15:08 SEČ jsme přes `select.select_option` změnili provozní režim z `off` na `heat_pump`. HA potvrdil zapnutí, chod čerpadla a stav `heating`. Při pokojové teplotě 22,8 °C jsme přes `climate.set_temperature` změnili cíl z 23,5 na 23,6 °C a poté zpět na 23,5 °C. Šest sekund po každém zápisu souhlasil cíl termostatu i údaj z registru 30001. Čerpadlo při obou kontrolách topilo bez hlášené poruchy. Regulace zůstala AcondTherm. Úspěch v obou režimech nevysvětluje dřívější selhání.
+
+### Ověření verze 0.1.3 při ohřevu TUV
+
+Na jednotce 8 EVI MH v profilu Legacy jsme 31. 12. 2026 v 16:16 SEČ přes HA Core 2026.12.4 změnili cíl TUV z 45,0 na 45,1 °C a zpět. Poté jsme změnili pokojový cíl z 23,5 na 23,6 °C a zpět. Šest sekund po každém zápisu se nastavení entity shodovalo se zpětnou vazbou regulátoru. Ohřev TUV zůstal aktivní a regulátor nehlásil poruchu.
+
+U provozního režimu a regulace jsme znovu zadali platné volby TČ a AcondTherm. Ověřili jsme výsledné kódy 1 a 0 v registrech 30014 a 30015. Přechod mezi režimy, druhý okruh, ruční zpátečku a odmítnuté povely jsme v tomto testu ověřovali jen v simulaci.

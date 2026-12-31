@@ -1,13 +1,16 @@
 """Opt-in ACOND commands issued through Home Assistant's entity services."""
 
-from unittest.mock import call, patch
+import asyncio
+from collections.abc import Iterator
+from dataclasses import dataclass
+from unittest.mock import AsyncMock, call, patch
 
 import pytest
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from modbus_connection import IllegalDataAddressError, ModbusTimeoutError
-from modbus_connection.mock import MockModbusUnit, WriteEvent
+from modbus_connection.mock import MockModbusUnit, ReadEvent, WriteEvent
 from pytest_homeassistant.common import MockConfigEntry
 
 pytestmark = pytest.mark.parametrize(
@@ -62,133 +65,334 @@ async def test_controller_feedback(
     assert not writes
 
 
-@pytest.mark.usefixtures("entity_registry_enabled_by_default")
-@pytest.mark.parametrize(
-    ("key", "temperature", "offset", "word", "feedback"),
-    [
-        ("climate.room_1", 21.7, 0, 217, 217),
-        ("climate.room_2", 19.2, 2, 192, 192),
-        ("water_heater.dhw", 46, 4, 460, 459),
+@dataclass(frozen=True)
+class Command:
+    """One HA service request and the corresponding zero-based Modbus offsets."""
+
+    key: str
+    service: str
+    data: dict[str, str | float]
+    write: WriteEvent
+    feedback: tuple[int, int]
+    error: str
+
+    async def send(self, hass: HomeAssistant, entity_id: str) -> None:
+        """Issue the request through the registered platform."""
+        await hass.services.async_call(
+            self.key.split(".")[0],
+            self.service,
+            {"entity_id": entity_id, **self.data},
+            blocking=True,
+        )
+
+
+@pytest.fixture(
+    params=[
+        Command(
+            "climate.room_1",
+            "set_temperature",
+            {"temperature": 21.7},
+            WriteEvent("holding", 0, [217], 6),
+            (0, 217),
+            "room_target_unconfirmed",
+        ),
+        Command(
+            "climate.room_2",
+            "set_temperature",
+            {"temperature": 19.2},
+            WriteEvent("holding", 2, [192], 6),
+            (2, 192),
+            "room_target_unconfirmed",
+        ),
+        Command(
+            "water_heater.dhw",
+            "set_temperature",
+            {"temperature": 46},
+            WriteEvent("holding", 4, [460], 6),
+            (4, 460),
+            "target_unconfirmed",
+        ),
+        Command(
+            "number.manual_return_temperature",
+            "set_value",
+            {"value": 44.8},
+            WriteEvent("holding", 7, [448], 6),
+            (7, 448),
+            "target_unconfirmed",
+        ),
+        Command(
+            "select.mode",
+            "select_option",
+            {"option": "cooling"},
+            WriteEvent("holding", 5, [16], 6),
+            (13, 6),
+            "option_unconfirmed",
+        ),
+        Command(
+            "select.regulation",
+            "select_option",
+            {"option": "manual"},
+            WriteEvent("holding", 6, [2], 6),
+            (14, 2),
+            "option_unconfirmed",
+        ),
     ],
+    ids=lambda command: command.key,
 )
-async def test_set_temperature(
+async def command(
+    request: pytest.FixtureRequest,
+    entity_registry_enabled_by_default: None,
+    setup_entry: MockConfigEntry,
+    evi_unit: MockModbusUnit,
+) -> Command:
+    """Start with both circuits enabled and a writable target under test."""
+    command: Command = request.param
+    if command.key == "number.manual_return_temperature":
+        evi_unit.input[14] = evi_unit.holding[6] = 2
+        await setup_entry.runtime_data.async_refresh()
+    evi_unit.read_events.clear()
+    return command
+
+
+@pytest.fixture
+def sleep() -> Iterator[AsyncMock]:
+    """Skip only the coordinator's feedback delays."""
+    with patch("custom_components.acond.coordinator.sleep") as mock_sleep:
+        yield mock_sleep
+
+
+@pytest.mark.parametrize("delays", [(), (0.5,), (0.5, 1.5)])
+async def test_confirmed_command(
     hass: HomeAssistant,
+    command: Command,
     writes: list[WriteEvent],
     entity_ids: dict[str, str],
     evi_unit: MockModbusUnit,
-    key: str,
-    temperature: float,
-    offset: int,
-    word: int,
-    feedback: int,
+    sleep: AsyncMock,
+    delays: tuple[float, ...],
 ) -> None:
-    """Write a single setpoint, then read the effective target from the panel."""
-    entity_id = entity_ids[key]
-    # The panel can still apply a slightly different DHW target.
-    evi_unit.on_write(lambda event: evi_unit.input.update({offset: feedback}))
-    await hass.services.async_call(
-        key.split(".")[0],
-        "set_temperature",
-        {"entity_id": entity_id, "temperature": temperature},
-        blocking=True,
-    )
-    assert writes == [WriteEvent("holding", offset, [word], 6)]
-    assert hass.states.get(entity_id).attributes["temperature"] == feedback / 10
+    """Read immediately and stop retrying as soon as the panel applies the setting."""
+    entity_id = entity_ids[command.key]
+    offset, word = command.feedback
+
+    def apply_after(delay: float) -> None:
+        if delay == delays[-1]:
+            evi_unit.input[offset] = word
+
+    if delays:
+        sleep.side_effect = apply_after
+    else:
+        evi_unit.on_write(lambda event: evi_unit.input.update({offset: word}))
+    await command.send(hass, entity_id)
+    assert sleep.await_args_list == [call(delay) for delay in delays]
+    assert evi_unit.read_events.count(ReadEvent("input", 0, 18)) == len(delays) + 1
+    assert writes == [command.write]
+    state = hass.states.get(entity_id)
+    if "temperature" in command.data:
+        assert state.attributes["temperature"] == command.data["temperature"]
+    elif "value" in command.data:
+        assert float(state.state) == command.data["value"]
+    else:
+        assert state.state == command.data["option"]
 
 
-@pytest.mark.parametrize("holding", [230, 210], ids=["ignored", "echoed"])
-async def test_room_target_stale(
+@pytest.mark.parametrize("ignored", [True, False], ids=["ignored", "echoed"])
+async def test_unconfirmed_command(
     hass: HomeAssistant,
+    command: Command,
     writes: list[WriteEvent],
     entity_ids: dict[str, str],
     evi_unit: MockModbusUnit,
-    holding: int,
+    sleep: AsyncMock,
+    ignored: bool,
 ) -> None:
-    """An echoed write cannot confirm a room target without matching feedback."""
-    evi_unit.on_write(lambda event: evi_unit.holding.update({0: holding}))
-    room_id = entity_ids["climate.room_1"]
-    with (
-        patch("custom_components.acond.climate.sleep") as sleep,
-        pytest.raises(HomeAssistantError) as err,
-    ):
-        await hass.services.async_call(
-            "climate",
-            "set_temperature",
-            {"entity_id": room_id, "temperature": 21},
-            blocking=True,
-        )
-    assert err.value.translation_key == "room_target_unconfirmed"
-    assert err.value.translation_placeholders == {"temperature": "21.0"}
+    """Neither an ignored command nor a matching holding echo confirms a change."""
+    entity_id = entity_ids[command.key]
+    before = hass.states.get(entity_id)
+    offset = command.write.address
+    original = evi_unit.holding[offset]
+    if ignored:
+        evi_unit.on_write(lambda event: evi_unit.holding.update({offset: original}))
+    with pytest.raises(HomeAssistantError) as err:
+        await command.send(hass, entity_id)
+    assert err.value.translation_key == command.error
+    if command.error != "option_unconfirmed":
+        assert err.value.translation_placeholders == {
+            "temperature": str(command.feedback[1] / 10)
+        }
     assert sleep.await_args_list == [call(0.5), call(1.5)]
-    assert writes == [WriteEvent("holding", 0, [210], 6)]
-    assert evi_unit.holding[0] == holding
-    assert hass.states.get(room_id).attributes["temperature"] == 23
+    assert evi_unit.read_events.count(ReadEvent("input", 0, 18)) == 3
+    assert writes == [command.write]
+    assert evi_unit.holding[offset] == (
+        original if ignored else command.write.values[0]
+    )
+    after = hass.states.get(entity_id)
+    assert after.state == before.state
+    assert after.attributes == before.attributes
 
 
-async def test_room_target_delayed(
+async def test_confirmation_read_failure(
     hass: HomeAssistant,
+    command: Command,
     writes: list[WriteEvent],
     entity_ids: dict[str, str],
+    setup_entry: MockConfigEntry,
     evi_unit: MockModbusUnit,
-) -> None:
-    """Stop re-reading as soon as the panel applies the room target."""
-    room_id = entity_ids["climate.room_1"]
-    with patch("custom_components.acond.climate.sleep") as sleep:
-        sleep.side_effect = lambda delay: evi_unit.input.update({0: 210})
-        await hass.services.async_call(
-            "climate",
-            "set_temperature",
-            {"entity_id": room_id, "temperature": 21},
-            blocking=True,
-        )
-    sleep.assert_awaited_once_with(0.5)
-    assert writes == [WriteEvent("holding", 0, [210], 6)]
-    assert hass.states.get(room_id).attributes["temperature"] == 21
-
-
-async def test_room_target_read_failure(
-    hass: HomeAssistant,
-    writes: list[WriteEvent],
-    entity_ids: dict[str, str],
-    evi_unit: MockModbusUnit,
+    sleep: AsyncMock,
 ) -> None:
     """A matching cached target cannot confirm a write after a failed refresh."""
-    room_id = entity_ids["climate.room_1"]
+    entity_id = entity_ids[command.key]
+    offset, word = command.feedback
+    evi_unit.input[offset] = word
+    await setup_entry.runtime_data.async_refresh()
     evi_unit.fail_read(0, ModbusTimeoutError(), register_type="input")
-    with (
-        patch("custom_components.acond.climate.sleep") as sleep,
-        pytest.raises(HomeAssistantError) as err,
-    ):
-        await hass.services.async_call(
-            "climate",
-            "set_temperature",
-            {"entity_id": room_id, "temperature": 23},
-            blocking=True,
-        )
-    assert err.value.translation_key == "room_target_unconfirmed"
+    with pytest.raises(HomeAssistantError) as err:
+        await command.send(hass, entity_id)
+    assert err.value.translation_key == command.error
+    sleep.assert_not_awaited()
+    assert writes == [command.write]
+    assert hass.states.get(entity_id).state == STATE_UNAVAILABLE
+
+
+async def test_unchanged_target_confirmed(
+    setup_entry: MockConfigEntry,
+    evi_unit: MockModbusUnit,
+    writes: list[WriteEvent],
+    sleep: AsyncMock,
+) -> None:
+    """A fresh poll can confirm the same value even if the whole snapshot is equal."""
+    evi_unit.read_events.clear()
+    await setup_entry.runtime_data.async_write(40001, 230)
+    assert evi_unit.read_events.count(ReadEvent("input", 0, 18)) == 1
     sleep.assert_not_awaited()
     assert writes == [WriteEvent("holding", 0, [230], 6)]
-    assert hass.states.get(room_id).state == STATE_UNAVAILABLE
 
 
+async def test_skipped_confirmation_refresh(
+    setup_entry: MockConfigEntry,
+    writes: list[WriteEvent],
+    sleep: AsyncMock,
+) -> None:
+    """A skipped refresh leaves a successful but stale snapshot in the coordinator."""
+    coordinator = setup_entry.runtime_data
+    assert coordinator.last_update_success
+    assert coordinator.data.inputs[30001] == 230
+    with (
+        patch.object(coordinator, "async_refresh") as refresh,
+        pytest.raises(HomeAssistantError) as err,
+    ):
+        await coordinator.async_write(40001, 230)
+    assert err.value.translation_key == "room_target_unconfirmed"
+    refresh.assert_awaited_once_with()
+    sleep.assert_not_awaited()
+    assert writes == [WriteEvent("holding", 0, [230], 6)]
+
+
+async def test_confirmation_retry_failure(
+    setup_entry: MockConfigEntry,
+    evi_unit: MockModbusUnit,
+    writes: list[WriteEvent],
+    sleep: AsyncMock,
+) -> None:
+    """A failed retry must end confirmation without another delay or write."""
+
+    def fail_retry(delay: float) -> None:
+        evi_unit.fail_read(0, ModbusTimeoutError(), register_type="input")
+
+    sleep.side_effect = fail_retry
+    with pytest.raises(HomeAssistantError) as err:
+        await setup_entry.runtime_data.async_set_mode("off")
+    assert err.value.translation_key == "option_unconfirmed"
+    sleep.assert_awaited_once_with(0.5)
+    assert writes == [WriteEvent("holding", 5, [8], 6)]
+
+
+async def test_commands_wait_for_confirmation(
+    setup_entry: MockConfigEntry,
+    evi_unit: MockModbusUnit,
+    writes: list[WriteEvent],
+    sleep: AsyncMock,
+) -> None:
+    """A mode change must wait through another platform's confirmation delay."""
+    coordinator = setup_entry.runtime_data
+    room_write = WriteEvent("holding", 0, [210], 6)
+
+    async def confirm_room(delay: float) -> None:
+        await asyncio.sleep(0)  # Give the concurrent mode command a turn.
+        assert writes == [room_write]
+        evi_unit.input[0] = 210
+
+    def confirm_mode(event: WriteEvent) -> None:
+        if event.address == 5:
+            assert coordinator.data.inputs[30001] == 210
+            evi_unit.input[13] = 4
+
+    sleep.side_effect = confirm_room
+    evi_unit.on_write(confirm_mode)
+    await asyncio.gather(
+        coordinator.async_write(40001, 210),
+        coordinator.async_set_mode("off"),
+    )
+    sleep.assert_awaited_once_with(0.5)
+    assert writes == [room_write, WriteEvent("holding", 5, [8], 6)]
+
+
+async def test_dhw_adjusted_target(
+    hass: HomeAssistant,
+    writes: list[WriteEvent],
+    entity_ids: dict[str, str],
+    evi_unit: MockModbusUnit,
+    sleep: AsyncMock,
+) -> None:
+    """Publish a panel-adjusted target but do not confirm even a one-tenth mismatch."""
+    dhw = entity_ids["water_heater.dhw"]
+    evi_unit.on_write(lambda event: evi_unit.input.update({4: 459}))
+    with pytest.raises(HomeAssistantError) as err:
+        await hass.services.async_call(
+            "water_heater",
+            "set_temperature",
+            {"entity_id": dhw, "temperature": 46},
+            blocking=True,
+        )
+    assert err.value.translation_key == "target_unconfirmed"
+    assert sleep.await_args_list == [call(0.5), call(1.5)]
+    assert writes == [WriteEvent("holding", 4, [460], 6)]
+    assert hass.states.get(dhw).attributes["temperature"] == 45.9
+
+
+@pytest.mark.parametrize(
+    ("mode", "bit", "code"),
+    [
+        ("auto", 1, 0),
+        ("heat_pump", 2, 1),
+        ("backup", 4, 3),
+        ("off", 8, 4),
+        ("cooling", 16, 6),
+    ],
+)
 async def test_mode_preserves_only_stable_flags(
     hass: HomeAssistant,
     writes: list[WriteEvent],
     entity_ids: dict[str, str],
     evi_unit: MockModbusUnit,
+    mode: str,
+    bit: int,
+    code: int,
+    sleep: AsyncMock,
 ) -> None:
     """Re-read the mode word so a stale cache cannot overwrite other settings."""
     # After polling, the panel set solar, summer/winter and ACK.
     evi_unit.holding[5] = 0x100 | 0x40 | 0x20 | 2
+    evi_unit.on_write(lambda event: evi_unit.input.update({13: code}))
     await hass.services.async_call(
         "select",
         "select_option",
-        {"entity_id": entity_ids["select.mode"], "option": "cooling"},
+        {"entity_id": entity_ids["select.mode"], "option": mode},
         blocking=True,
     )
-    assert writes == [WriteEvent("holding", 5, [0x100 | 0x40 | 16], 6)]
-    # The input register still reports heat pump mode.
-    assert hass.states.get(entity_ids["select.mode"]).state == "heat_pump"
+    sleep.assert_not_awaited()
+    assert writes == [WriteEvent("holding", 5, [0x100 | 0x40 | bit], 6)]
+    assert hass.states.get(entity_ids["select.mode"]).state == mode
 
 
 async def test_mode_rejects_reserved_bits(
@@ -214,11 +418,17 @@ async def test_manual_return_requires_panel_confirmation(
     hass: HomeAssistant,
     writes: list[WriteEvent],
     entity_ids: dict[str, str],
-    setup_entry: MockConfigEntry,
     evi_unit: MockModbusUnit,
+    sleep: AsyncMock,
 ) -> None:
     """Enable the return target only when the panel confirms manual regulation."""
     number_id = entity_ids["number.manual_return_temperature"]
+
+    def confirm_manual(delay: float) -> None:
+        assert hass.states.get(number_id).state == STATE_UNAVAILABLE
+        evi_unit.input[14] = 2
+
+    sleep.side_effect = confirm_manual
     assert hass.states.get(number_id).state == STATE_UNAVAILABLE
     await hass.services.async_call(
         "select",
@@ -226,16 +436,16 @@ async def test_manual_return_requires_panel_confirmation(
         {"entity_id": entity_ids["select.regulation"], "option": "manual"},
         blocking=True,
     )
-    assert hass.states.get(number_id).state == STATE_UNAVAILABLE
-    evi_unit.input[14] = 2
-    await setup_entry.runtime_data.async_refresh()
+    sleep.assert_awaited_once_with(0.5)
     assert float(hass.states.get(number_id).state) == 45
+    evi_unit.on_write(lambda event: evi_unit.input.update({7: 448}))
     await hass.services.async_call(
         "number",
         "set_value",
         {"entity_id": number_id, "value": 44.8},
         blocking=True,
     )
+    assert float(hass.states.get(number_id).state) == 44.8
     # The panel returns to automatic regulation between polls. The last
     # published state is still writable, so the service must recheck it.
     evi_unit.input[14] = 0

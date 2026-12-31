@@ -6,6 +6,7 @@ from homeassistant.components.select import SelectEntity, SelectEntityDescriptio
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .const import SELECTABLE_MODES
 from .coordinator import AcondConfigEntry, AcondCoordinator
 from .entity import AcondEntity
 from .number import invalid_command, pump_status
@@ -38,7 +39,7 @@ _SELECTS = (
         read_address=30014,
         write_address=40006,
         # 2 is reserved. Manual mode (5) has no documented command bit.
-        choices={0: "auto", 1: "heat_pump", 3: "backup", 4: "off", 6: "cooling"},
+        choices=SELECTABLE_MODES,
     ),
     AcondSelectDescription(
         key="regulation",

@@ -90,6 +90,12 @@
     },
     "reserved_unit": {
       "message": "ID jednotky 2 je vyhrazeno pro kaskádu tepelných čerpadel ACOND. Pro přímé připojení použijte ID 1."
+    },
+    "option_unconfirmed": {
+      "message": "Tepelné čerpadlo nepotvrdilo zvolený režim nebo regulaci. Před dalším pokusem zkontrolujte nastavení na ovládacím panelu."
+    },
+    "target_unconfirmed": {
+      "message": "Tepelné čerpadlo nepotvrdilo požadovanou teplotu vody {temperature} °C. Před dalším pokusem zkontrolujte nastavení na ovládacím panelu."
     }
   },
   "entity": {

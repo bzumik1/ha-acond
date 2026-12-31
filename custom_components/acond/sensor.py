@@ -19,19 +19,12 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .const import OPERATING_MODES
 from .coordinator import AcondConfigEntry, AcondCoordinator
 from .entity import AcondEntity
 
 PARALLEL_UPDATES = 0
 
-_MODES = {
-    0: "auto",
-    1: "heat_pump",
-    3: "backup",
-    4: "off",
-    5: "manual",
-    6: "cooling",
-}
 _REGULATIONS = {0: "acondtherm", 1: "equitherm", 2: "manual"}
 # Register 30044 is a model code, not a power reading in kW.
 _RATED_POWER_KW = {1: 12, 2: 5, 6: 20}
@@ -140,8 +133,8 @@ SENSORS = (
         key="mode",
         address=30014,
         device_class=SensorDeviceClass.ENUM,
-        options=list(_MODES.values()),
-        convert=_MODES.get,
+        options=list(OPERATING_MODES.values()),
+        convert=OPERATING_MODES.get,
     ),
     AcondSensorDescription(
         key="regulation",

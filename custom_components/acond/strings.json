@@ -90,6 +90,12 @@
     },
     "reserved_unit": {
       "message": "ACOND reserves unit ID 2 for heat pump cascades. Use unit ID 1 for a direct connection."
+    },
+    "option_unconfirmed": {
+      "message": "The heat pump did not confirm the selected mode or regulation. Check the control panel before trying again."
+    },
+    "target_unconfirmed": {
+      "message": "The heat pump did not confirm the requested water temperature of {temperature} °C. Check the target on the control panel before trying again."
     }
   },
   "entity": {

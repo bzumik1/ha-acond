@@ -25,7 +25,7 @@ For manual installation, copy the complete [acond folder](custom_components/acon
 3. Enter the host without a URL scheme, port and unit ID. Choose **Automatic detection** for contiguous maps, **Legacy** for an 8 EVI MH, or the explicit read-only **v1.3** profile for the older even-offset map. See [profile selection](docs/protocol.md) before forcing Extended.
 4. Compare the room and water temperatures with the pump display. Enable optional sensors only for installed equipment.
 
-Use **Reconfigure** to update the endpoint or profile. Enable controls in **Configure** only after checking readings. An endpoint change requires a fresh opt-in. The integration uses a 5-second polling interval and refreshes after a successful command.
+Use **Reconfigure** to update the endpoint or profile. Enable controls in **Configure** only after checking readings. An endpoint change requires a fresh opt-in. The integration polls every 5 seconds and checks the effective setting after each command. If the controller does not confirm the value, Home Assistant reports an error. Check the panel before trying again. [How confirmation works](docs/protocol.md#confirming-commands).
 
 ## What appears
 

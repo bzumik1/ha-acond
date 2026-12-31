@@ -89,6 +89,20 @@ async def test_fail_closed(
     assert not writes
 
 
+async def test_commands_without_feedback(
+    setup_entry: MockConfigEntry, writes: list[WriteEvent]
+) -> None:
+    """Reject protocol-only settings and panel-only modes before writing."""
+    coordinator = setup_entry.runtime_data
+    with pytest.raises(ServiceValidationError) as err:
+        await coordinator.async_write(40012, 300)
+    assert err.value.translation_key == "invalid_command"
+    with pytest.raises(ServiceValidationError) as err:
+        await coordinator.async_set_mode("manual")
+    assert err.value.translation_key == "invalid_command"
+    assert not writes
+
+
 async def test_no_implicit_mode_changes(
     controls: dict[str, Any], writes: list[WriteEvent]
 ) -> None:
@@ -165,7 +179,9 @@ async def test_display_units(
     dhw = entity_ids["water_heater.dhw"]
     assert hass.states.get(room).attributes["temperature"] == 73.4
     assert hass.states.get(dhw).attributes["max_temp"] == 114.8
-    evi_unit.on_write(lambda event: evi_unit.input.update({0: 217}))
+    evi_unit.on_write(
+        lambda event: evi_unit.input.update({event.address: event.values[0]})
+    )
     for domain, entity_id, value in (
         ("climate", room, 71),
         ("water_heater", dhw, 114.8),
@@ -180,6 +196,8 @@ async def test_display_units(
         WriteEvent("holding", 0, [217], 6),
         WriteEvent("holding", 4, [460], 6),
     ]
+    assert hass.states.get(room).attributes["temperature"] == 71.1
+    assert hass.states.get(dhw).attributes["temperature"] == 114.8
 
 
 async def test_missing_dhw_feedback(

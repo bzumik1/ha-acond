@@ -30,6 +30,14 @@ Command echoes and measured feedback can differ. The integration uses input valu
 
 Register 30007 distinguishes running, fault, hot water heating, circulation, defrost and backup. A running circulation pump alone does not establish compressor activity. On extended maps, 30045 can provide separate component flags. Registers 30020 and 30024 have model-dependent units and are raw diagnostics. Multiword lifetime counters are omitted until the word order is verified. Daily energy registers and instantaneous readings are separate measurements.
 
+## Confirming commands
+
+Version 0.1.3 checks every command from Home Assistant against the effective input listed above. Room targets have used this check since 0.1.2. The integration sends a single FC06 write, reads the controller immediately and, if necessary, reads again after waits of 0.5 and 1.5 seconds. The waits exclude transfer time. Other HA commands for this pump wait until the check finishes. Normal polling continues.
+
+For example, the heat pump mode command uses bit value 2 in 40006, while its effective code in 30014 is 1. For domestic hot water, confirmation compares the requested temperature with 30005. The tank temperature at 30006 can take much longer to change.
+
+A failed refresh, a stale snapshot or a persistent mismatch raises an error. A timeout leaves the outcome uncertain. Check the panel before sending another command. The integration never repeats or reverses the write automatically. An already matching value confirms the resulting state only. It cannot prove the controller processed a new command.
+
 ## Room setpoint test
 
 The thermostat displays the controller's effective target. A successful Modbus response alone cannot establish that the controller applied a change. From 0.1.2, Home Assistant checks the effective target after each room command and reports an error if it cannot confirm the request. It only repeats reads. A later change by a schedule or wall controller remains possible.
@@ -132,7 +140,7 @@ The web page displayed ILLEGAL DATA ADDRESS throughout. The capture across the t
 
 The MaxCommDataRefresh field allowed typing `99:59`, but submitting it left the previous setting unchanged. We verified this starting from both `00:00` and `00:30`. The controller accepted `59:59` and displayed it after reopening the page. This is the longest value we verified. The exact upper bound remains unknown. Within the first minute, both registers confirmed the change from HA to 24 °C and the return to 23.5 °C.
 
-The trial started at 14:20:04 CET on 30 December 2026. At 14:26:41 HA again changed the room target from 23.5 to 23.6 °C and restored 23.5 °C at 14:26:47. The climate entity and target sensor confirmed both steps. All five subsequent checks were read-only. The pump was heating with the room at 23.6 °C at 14:36 and 15:16. It was heating domestic hot water at 14:47, 14:56 and 15:06. We skipped writes in these conditions as a precaution. Whether room target writes work during domestic hot water heating remains untested.
+The trial started at 14:20:04 CET on 30 December 2026. At 14:26:41 HA again changed the room target from 23.5 to 23.6 °C and restored 23.5 °C at 14:26:47. The climate entity and target sensor confirmed both steps. All five subsequent checks were read-only. The pump was heating with the room at 23.6 °C at 14:36 and 15:16. It was heating domestic hot water at 14:47, 14:56 and 15:06. We skipped writes in these conditions as a precaution. We tested a room target write during domestic hot water heating the next day.
 
 The nominal expiry was 15:20:03. At 15:21:57 the panel still showed `59:59` and reported `ModbusTCP false` and `Exception: ILLEGAL DATA ADDRESS`. Registers 40001 and 30001 both showed 235 (23.5 °C). HA had fresh readings and reported no pump fault. The pump was still heating with the room at 23.6 °C, so we skipped the final write. This trial established neither the exact transition time nor whether a write after expiry would succeed. We restored the original `00:00` and verified it by reopening the page. The room target remained at 23.5 °C.
 
@@ -145,3 +153,9 @@ On 31 December 2026 at 13:47 CET, with HA in `off` mode and AcondTherm selected,
 ### Write during active heating
 
 On 31 December 2026 at 15:08 CET we used `select.select_option` to change the operating mode from `off` to `heat_pump`. HA confirmed power, pump operation and the `heating` action. With the room at 22.8 °C, we used `climate.set_temperature` to change the target from 23.5 to 23.6 °C and then back to 23.5 °C. Six seconds after each write, the climate target and register 30001 matched the requested value. The pump was heating without a reported fault at both checks. AcondTherm remained selected. Success in both modes does not explain the earlier failures.
+
+### Version 0.1.3 during domestic hot water heating
+
+On 31 December 2026 at 16:16 CET, we tested an 8 EVI MH with the Legacy profile on HA Core 2026.12.4. We changed the domestic hot water target from 45.0 to 45.1 °C and back, then the room target from 23.5 to 23.6 °C and back. Six seconds after each write, the entity target matched the effective feedback. Domestic hot water heating stayed active and the pump reported no fault.
+
+We selected the existing heat pump mode and AcondTherm regulation again and verified codes 1 and 0 in inputs 30014 and 30015. For this release we tested transitions between modes, the second circuit, manual return and rejected commands in simulation only.

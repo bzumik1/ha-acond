@@ -1,6 +1,5 @@
 """Room temperature control for Acond heating circuits."""
 
-from asyncio import sleep
 from typing import Any
 
 from homeassistant.components.climate import (
@@ -12,10 +11,8 @@ from homeassistant.components.climate import (
 )
 from homeassistant.const import PRECISION_TENTHS, UnitOfTemperature
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import DOMAIN
 from .coordinator import AcondConfigEntry, AcondCoordinator
 from .entity import AcondEntity
 from .number import Setpoint, invalid_command, pump_status, temperature
@@ -140,19 +137,3 @@ class AcondRoom(AcondEntity, ClimateEntity):
             raise invalid_command()
         raw = self._target.encode(kwargs.get(ClimateServiceArgument.TEMPERATURE))
         await self.coordinator.async_write(self._target.write_address, raw)
-
-        # async_write already refreshed the panel. Only retry reads on a mismatch.
-        for delay in (0, 0.5, 1.5):
-            if delay:
-                await sleep(delay)
-                await self.coordinator.async_refresh()
-            if not self.coordinator.last_update_success:
-                break
-            if self.coordinator.data.inputs.get(self._target.read_address) == raw:
-                return
-
-        raise HomeAssistantError(
-            translation_domain=DOMAIN,
-            translation_key="room_target_unconfirmed",
-            translation_placeholders={"temperature": str(raw / 10)},
-        )
