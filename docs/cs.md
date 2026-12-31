@@ -134,3 +134,7 @@ Test začal 30. 12. 2026 ve 14:20:04 SEČ. V 14:26:41 HA znovu změnil požadova
 Interval měl uplynout v 15:20:03. V 15:21:57 web stále ukazoval `59:59`, ale hlásil `ModbusTCP false` a `Exception: ILLEGAL DATA ADDRESS`. Registry 40001 a 30001 shodně ukazovaly 235 (23,5 °C). HA měl čerstvá data a nehlásil poruchu. Čerpadlo dál topilo při 23,6 °C, proto jsme ani tehdy nezapisovali. Neznáme přesný okamžik změny stavu ani výsledek případného zápisu po uplynutí tohoto intervalu. Po obnovení původních `00:00` jsme nastavení ověřili opětovným otevřením stránky. Požadovaná teplota zůstala 23,5 °C.
 
 V 15:31:40 jsme po obnovení `00:00` přes `climate.set_temperature` požádali o snížení z 23,5 na 23,4 °C. Čerpadlo bylo v klidu. HA ohlásil nepotvrzený zápis. Při kontrolách 6 a 12 sekund po chybě ukazoval termostat i snímač požadované teploty stále 23,5 °C. Čas poslední změny snímače zůstal stejný. Tento pokus ověřil chování při `00:00`, nikoli po vypršení ponechaného `59:59`.
+
+### Zápis při vypnutém vytápění po výměně SD karty
+
+Dne 31. 12. 2026 ve 13:47 SEČ při režimu HA `off` a regulaci AcondTherm prošel přes `climate.set_temperature` pokus 23,5 → 23,4 → 23,5 °C. Po každém zápisu jsme po šesti sekundách ověřili shodu cíle termostatu a zpětné vazby z registru 30001. Režim zůstal vypnutý a čerpadlo nehlásilo poruchu. Web přibližně osm minut před testem ukazoval `00:00`, `ModbusTCP false` a `No error`. Během zápisu jsme stav webu neměřili. Výsledek neprokazuje příčinu změny ani funkčnost zápisu v režimu vytápění.
